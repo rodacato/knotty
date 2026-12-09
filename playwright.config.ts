@@ -12,9 +12,10 @@ const SWIFTSHADER_ARGS = [
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  // Each browser draws the 3D on the CPU: more than two at once starve one another past the assertion timeout.
-  workers: 2,
-  expect: { timeout: 15_000 },
+  // CI renders WebGL2 on SwiftShader (CPU), so run 1 worker with wider timeouts to avoid shader compilation contention; locally keep 2 workers.
+  workers: process.env.CI ? 1 : 2,
+  timeout: process.env.CI ? 60_000 : 30_000,
+  expect: { timeout: process.env.CI ? 30_000 : 15_000 },
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e/report' }]],
