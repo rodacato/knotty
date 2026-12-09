@@ -9,10 +9,14 @@
 type Raw = Record<string, unknown>
 type Convert = (value: unknown) => unknown
 
-const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isObject = (v: unknown): v is Raw => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false
+  const proto: unknown = Object.getPrototypeOf(v)
+  return proto === Object.prototype || proto === null
+}
 const list = (convert: Convert): Convert => (v) => (Array.isArray(v) ? v.map(convert) : v)
 const nullable = (convert: Convert): Convert => (v) => (v === null ? null : convert(v))
-const values = (map: Record<string, string>): Convert => (v) => (typeof v === 'string' ? (map[v] ?? v) : v)
+const values = (map: Record<string, string>): Convert => (v) => (typeof v === 'string' && Object.hasOwn(map, v) ? map[v] : v)
 
 /** Renames the keys it knows, converting their values; keys it does not know pass through unchanged. */
 const fields =
@@ -21,10 +25,14 @@ const fields =
     if (!isObject(v)) return v
     const out: Raw = {}
     for (const [key, value] of Object.entries(v)) {
-      const rule = spec[key]
-      if (rule === undefined) out[key] = value
-      else if (typeof rule === 'string') out[rule] = value
-      else out[rule[0]] = rule[1](value)
+      if (key === '__proto__') continue
+      if (!Object.hasOwn(spec, key)) {
+        out[key] = value
+      } else {
+        const rule = spec[key]
+        if (typeof rule === 'string') out[rule] = value
+        else out[rule[0]] = rule[1](value)
+      }
     }
     return out
   }
@@ -66,7 +74,7 @@ const joint = fields({
   penetracion: 'depth',
   herrajes: ['hardware', list(fields({ herrajeId: 'hardwareId', cantidad: 'count' }))],
 })
-const migrateDesign = fields({
+const designV1 = fields({
   esquema: 'schema',
   nombre: 'name',
   dimensiones: ['dimensions', dimensions],
@@ -120,7 +128,7 @@ const photoRequest = fields({ angulo: 'angle', motivo: 'reason' })
 const thumbnail = fields({ angulo: 'angle' })
 
 const version = fields({
-  diseno: ['design', migrateDesign],
+  diseno: ['design', designV1],
   resumen: 'summary',
   motivo: 'reason',
   operaciones: 'operations',
@@ -144,7 +152,7 @@ const message = fields({
 })
 
 const proposal = fields({
-  diseno: ['design', migrateDesign],
+  diseno: ['design', designV1],
   operaciones: ['operations', list(operationFields)],
   resumen: 'summary',
   motivo: 'reason',
@@ -229,12 +237,16 @@ const SEVERITIES: Record<string, string> = { critico: 'critical', recomendacion:
 const CHECKS: Record<string, string> = { medidas: 'measures', hoja: 'sheet', estructura: 'structure', tiras: 'strips', confirmadas: 'confirmed', margen: 'margin' }
 const ANGLES: Record<string, string> = { frente: 'front', '3/4': 'three-quarter', lateral: 'side', interior: 'inside', uniones: 'joints' }
 
-const withCodes = (v: unknown) => (typeof v === 'string' ? v.replace(/\b[REA]\d*_[A-Z_]+\b/g, (code) => CODES[code] ?? code) : v)
+const withCodes = (v: unknown) => (typeof v === 'string' ? v.replace(/\b[REA]\d*_[A-Z_]+\b/g, (code) => (Object.hasOwn(CODES, code) ? CODES[code] : code)) : v)
 /** A notice's key carries its severity after "finding:". */
-const noticeKey = (v: unknown) => (typeof v === 'string' ? (withCodes(v) as string).replace(/finding:(critico|recomendacion|detalle):/, (_, s: string) => `finding:${SEVERITIES[s]}:`) : v)
+const noticeKey = (v: unknown) => (typeof v === 'string' ? (withCodes(v) as string).replace(/finding:(critico|recomendacion|detalle):/, (_, s: string) => `finding:${Object.hasOwn(SEVERITIES, s) ? SEVERITIES[s] : s}:`) : v)
 const ANGLE = values(ANGLES)
 /** "p0" stays; "f:frente" becomes "f:front". */
-const answerKey = (v: unknown) => (typeof v === 'string' && v.startsWith('f:') ? `f:${ANGLES[v.slice(2)] ?? v.slice(2)}` : v)
+const answerKey = (v: unknown) => {
+  if (typeof v !== 'string' || !v.startsWith('f:')) return v
+  const suffix = v.slice(2)
+  return `f:${Object.hasOwn(ANGLES, suffix) ? ANGLES[suffix] : suffix}`
+}
 
 const stateV2 = fields({
   format: ['format', () => 3],
@@ -290,11 +302,34 @@ const stateV3 = fields({
 
 // Format 4 → 5: the furniture's own faces were "mueble.x0"; any position or operation can refer to them.
 const FACE_V4 = /^mueble\.([xyz][01])$/
-const faces = (v: unknown): unknown => {
-  if (typeof v === 'string') return v.replace(FACE_V4, 'furniture.$1')
-  if (Array.isArray(v)) return v.map(faces)
-  if (isObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, faces(x)]))
-  return v
+const MAX_FACE_DEPTH = 32
+const faces = (value: unknown, seen = new WeakSet<object>(), depth = 0): unknown => {
+  if (typeof value === 'string') return value.replace(FACE_V4, 'furniture.$1')
+  if (depth > MAX_FACE_DEPTH) return value
+  if (Array.isArray(value)) {
+    if (seen.has(value)) return value
+    seen.add(value)
+    try {
+      return value.map((item) => faces(item, seen, depth + 1))
+    } finally {
+      seen.delete(value)
+    }
+  }
+  if (isObject(value)) {
+    if (seen.has(value)) return value
+    seen.add(value)
+    try {
+      const out: Raw = {}
+      for (const [k, x] of Object.entries(value)) {
+        if (k === '__proto__') continue
+        out[k] = faces(x, seen, depth + 1)
+      }
+      return out
+    } finally {
+      seen.delete(value)
+    }
+  }
+  return value
 }
 const stateV4 = fields({
   format: ['format', () => 5],
@@ -334,6 +369,16 @@ const stateV8 = fields({
   format: ['format', () => 9],
   thumbnails: ['thumbnails', list(thumbnailV8)],
 })
+
+/** Brings a standalone saved design up to the current format; idempotent on current designs. */
+export function migrateDesign(raw: unknown): unknown {
+  if (!isObject(raw)) return raw
+  let design: unknown = raw
+  if ('esquema' in raw || 'piezas' in raw) design = designV1(design)
+  design = designV3(design)
+  design = faces(design)
+  return design
+}
 
 /** Brings a saved session up to the current format, one format at a time; anything it does not recognize is returned as is for the schema to judge. */
 export function migrateState(raw: unknown): unknown {

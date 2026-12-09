@@ -15,7 +15,8 @@ import { Field, Input } from '../system/Field'
 import { verdictsOf, type Verdict } from '../lab/verdicts'
 import { linkedFicha } from './link'
 import { fragmentOf } from '../navigation/routes'
-import { LOSS_NOTE, lossOf, type Asking } from './swap'
+import { LOSS_NOTE, lossOf, swapLoss, type Asking } from './swap'
+import { useLibraryCurrent } from '../library/places'
 import { DownloadFirst } from '../files/DownloadFirst'
 
 /** The thumbnails are built once: they only change with the app. */
@@ -73,9 +74,8 @@ function Finder({ onDone }: { onDone: () => void }) {
   const verdicts = useMemo(() => (debugVisible ? verdictsOf(references.home(), catalog) : null), [debugVisible, references, catalog])
   const shown = cards.filter((c) => found(c.base, text))
   const current = shown[active]
-  const services = useStore((s) => s.services)
-  useStore((s) => s.libraryChanges)
-  const loss = lossOf({ phase, state, services })
+  const libraryCurrent = useLibraryCurrent()
+  const loss = swapLoss(phase, state, libraryCurrent.saved)
   const openCode = phase === 'studio' ? state?.ficha?.code : undefined
 
   useEffect(() => {

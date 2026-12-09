@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cube, DownloadSimple, PencilSimple, Trash, X } from '@phosphor-icons/react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { resolveGeometry } from '../../domain/design/resolve'
 import { currentDesign } from '../../domain/session/state'
 import { LIBRARY_PLACES, type SavedDesign } from '../../ports/DesignLibrary'
@@ -13,7 +13,7 @@ import { LOSS_NOTE, lossOf, type SwapLoss } from '../spotlight/swap'
 import { useStore } from '../store'
 import { Button, IconButton } from '../system/components'
 import { ErrorText, Field, Input } from '../system/Field'
-import { askToPersist, savedOn } from './places'
+import { askToPersist, savedOn, useLibraryCurrent, useLibraryPlaces } from './places'
 
 type Doing = { place: number; what: 'save' | 'rename' | 'remove' } | { place: number; what: 'open'; loss: SwapLoss } | null
 
@@ -79,23 +79,49 @@ export function MyFurniture() {
   const removePlace = useStore((s) => s.removePlace)
   const openPlace = useStore((s) => s.openPlace)
   const resumeDesign = useStore((s) => s.resumeDesign)
-  useStore((s) => s.libraryChanges)
   const [doing, setDoing] = useState<Doing>(null)
-  const [full, setFull] = useState(false)
-  const places = library.places()
-  const current = library.current()
+  const [error, setError] = useState<string | null>(null)
+  const openRef = useRef(open)
+  const places = useLibraryPlaces()
+  const current = useLibraryCurrent()
   const openName = state ? currentDesign(state).name : null
   const done = () => setDoing(null)
 
+  useEffect(() => {
+    openRef.current = open
+    if (!open) return
+    // oxlint-disable-next-line react/set-state-in-effect -- clears stale transient UI state whenever the dialog opens
+    setDoing(null)
+    setError(null)
+  }, [open])
+
   const save = async (place: number, name: string) => {
     done()
+    setError(null)
     const stored = await saveToPlace(place, name)
-    setFull(!stored)
-    if (stored && library.places().filter(Boolean).length > 1) askToPersist()
+    if (!stored) {
+      if (openRef.current) setError('No hubo espacio en este navegador para guardarlo. Descárgalo, o borra un mueble y vuelve a intentar.')
+      return
+    }
+    if (library.places().filter(Boolean).length > 1) askToPersist()
   }
-  const show = (place: number) => {
+  const rename = async (place: number, name: string) => {
     done()
-    void openPlace(place)
+    setError(null)
+    const renamed = await renamePlace(place, name)
+    if (!renamed && openRef.current) setError('No se pudo cambiar el nombre. Intenta de nuevo.')
+  }
+  const remove = async (place: number) => {
+    done()
+    setError(null)
+    const removed = await removePlace(place)
+    if (!removed && openRef.current) setError('No se pudo borrar este mueble. Intenta de nuevo.')
+  }
+  const show = async (place: number) => {
+    done()
+    setError(null)
+    const opened = await openPlace(place)
+    if (!opened && openRef.current) setError('No se pudo abrir este mueble. Sus datos pueden estar dañados.')
   }
   const ask = (place: number) => {
     if (current.place === place && current.saved) {
@@ -105,18 +131,29 @@ export function MyFurniture() {
     }
     const loss = lossOf(useStore.getState())
     if (loss) setDoing({ place, what: 'open', loss })
-    else show(place)
+    else void show(place)
   }
   const download = async (place: number) => {
-    const saved = await library.read(place)
-    if (saved) await downloadDesign(files, saved)
+    setError(null)
+    try {
+      const saved = await library.read(place)
+      if (!saved) {
+        if (openRef.current) setError('No se pudo leer este mueble para descargarlo.')
+        return
+      }
+      await downloadDesign(files, saved)
+    } catch {
+      if (openRef.current) setError('No se pudo descargar este mueble. Intenta de nuevo.')
+    }
   }
 
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
+        openRef.current = next
         done()
+        setError(null)
         setOpen(next)
       }}
     >
@@ -142,7 +179,7 @@ export function MyFurniture() {
                 {current.place === null ? 'sin guardar en un lugar' : current.saved ? `guardado en el lugar ${current.place}` : `con cambios que el lugar ${current.place} no tiene`}
               </p>
             )}
-            {full && <ErrorText className="text-sm">No hubo espacio en este navegador para guardarlo. Descárgalo, o borra un mueble y vuelve a intentar.</ErrorText>}
+            {error && <ErrorText className="text-sm">{error}</ErrorText>}
             <ol className="flex flex-col divide-y-2 divide-graphite border-2 border-graphite">
               {places.map((saved, i) => {
                 const place = i + 1
@@ -207,30 +244,21 @@ export function MyFurniture() {
                         label="Nombre del mueble"
                         start={saved.name}
                         action="Renombrar"
-                        onDone={(name) => {
-                          renamePlace(place, name)
-                          done()
-                        }}
+                        onDone={(name) => void rename(place, name)}
                         onCancel={done}
                       />
                     )}
                     {busy === 'remove' && saved && (
                       <Confirm note={`Se borra «${saved.name}» de este lugar, con su historial y su conversación. No se puede deshacer.`} onCancel={done}>
-                        <Button
-                          variant="danger"
-                          onClick={() => {
-                            removePlace(place)
-                            done()
-                          }}
-                        >
+                        <Button variant="danger" onClick={() => void remove(place)}>
                           Borrar
                         </Button>
                       </Confirm>
                     )}
                     {doing?.place === place && doing.what === 'open' && (
                       <Confirm note={LOSS_NOTE[doing.loss]} onCancel={done}>
-                        {doing.loss === 'design' && <DownloadFirst then={() => show(place)}>Descargar y abrir</DownloadFirst>}
-                        <Button variant="danger" onClick={() => show(place)}>
+                        {doing.loss === 'design' && <DownloadFirst then={() => void show(place)}>Descargar y abrir</DownloadFirst>}
+                        <Button variant="danger" onClick={() => void show(place)}>
                           Abrir
                         </Button>
                       </Confirm>

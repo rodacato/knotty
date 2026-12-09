@@ -25,7 +25,7 @@ function services(): Services {
     useCases,
     catalog: testCatalog,
     materials: { load: async () => testCatalog, settings: () => NO_SETTINGS, saveSettings: () => {} },
-    preferences: { vaultState: () => 'none' } as unknown as Services['preferences'],
+    preferences: { vaultState: () => 'none', subscribe: () => () => {} } as unknown as Services['preferences'],
     images: {} as Services['images'],
     files: {} as Services['files'],
     library: noLibrary,
@@ -54,7 +54,7 @@ describe('store', () => {
       // plan draft
       'editPlan', 'undoPlanEdit', 'discardPlanDraft', 'applyPlanDraft', 'selectCell', 'selectPart',
       // settings
-      'openSettings', 'unlock', 'forgetKeys', 'switchToSimulated', 'closeGate', 'refreshVault', 'saveCatalogSettings',
+      'openSettings', 'unlock', 'forgetKeys', 'markSimulatedChosen', 'switchToSimulated', 'closeGate', 'refreshVault', 'saveCatalogSettings',
     ] as const
     expect(actions.filter((name) => typeof s[name] !== 'function')).toEqual([])
     expect(s.phase).toBe('home')

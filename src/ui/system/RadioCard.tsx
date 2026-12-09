@@ -29,6 +29,7 @@ const FOCUS = 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offse
 export function RadioCard({
   checked,
   onChange,
+  onClick,
   variant = 'card',
   mark = variant === 'card',
   disabled,
@@ -38,6 +39,7 @@ export function RadioCard({
 }: {
   checked: boolean
   onChange: () => void
+  onClick?: () => void
   variant?: keyof typeof VARIANTS
   mark?: boolean
   disabled?: boolean
@@ -49,7 +51,7 @@ export function RadioCard({
   const v = VARIANTS[variant]
   return (
     <label className={`${v.base} ${checked ? v.on : v.off} ${FOCUS} has-[:disabled]:cursor-default has-[:disabled]:opacity-40 ${className}`}>
-      <input type="radio" name={name} checked={checked} disabled={disabled} aria-label={label} onChange={onChange} className="sr-only" />
+      <input type="radio" name={name} checked={checked} disabled={disabled} aria-label={label} onChange={onChange} onClick={onClick} className="sr-only" />
       {children}
       {mark && checked && (
         <span aria-hidden className="pointer-events-none absolute top-0 right-0 grid size-8 place-items-center bg-graphite text-bone">

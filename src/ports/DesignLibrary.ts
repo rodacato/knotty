@@ -16,15 +16,16 @@ export interface DesignLibrary {
   /** False when this browser can only keep the open design. */
   readonly available: boolean
   /** One entry per place, null for an empty one. */
-  places(): (SavedDesign | null)[]
+  places(): readonly (SavedDesign | null)[]
   /** The place the open design belongs to, and whether that place already holds it as it is now. */
   current(): { place: number | null; saved: boolean }
+  subscribe(listener: () => void): () => void
   /** The open design is another one from now on: it belongs to no place until it is saved in one. */
   detach(): void
   /** Saves the open design in a place, over whatever it held; false when it could not be stored. */
   saveTo(place: number, name: string): Promise<boolean>
-  rename(place: number, name: string): void
-  remove(place: number): void
+  rename(place: number, name: string): Promise<boolean>
+  remove(place: number): Promise<boolean>
   read(place: number): Promise<DesignState | null>
   /** Reads a place and makes it the open design. */
   open(place: number): Promise<DesignState | null>

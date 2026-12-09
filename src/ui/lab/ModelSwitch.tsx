@@ -3,6 +3,8 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useState } from 'react'
 import { activeLabel, missing, PRESETS, type LLMConfiguration, type Provider, type RealProvider } from '../../ports/Preferences'
 import { useServices } from '../services'
+import { useLLMConfig } from '../shell/expertStatus'
+import { useStore } from '../store'
 import { Button } from '../system/components'
 
 // The expert is read from the saved configuration on every call, so changing it here applies to the next one.
@@ -11,7 +13,8 @@ const PROVIDERS: Provider[] = ['simulated', 'anthropic', 'openai', 'shellm']
 
 export function ModelSwitch() {
   const { preferences } = useServices()
-  const [config, setConfig] = useState<LLMConfiguration>(() => preferences.load())
+  const config = useLLMConfig()
+  const markSimulatedChosen = useStore((s) => s.markSimulatedChosen)
   const [open, setOpen] = useState(false)
   const [listed, setListed] = useState<{ provider: Provider; models: string[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -30,16 +33,23 @@ export function ModelSwitch() {
   }, [open, config.active, config.connections, preferences])
   const models = listed?.provider === config.active ? listed.models : []
 
-  const save = async (next: LLMConfiguration) => {
+  const save = async (next: LLMConfiguration): Promise<boolean> => {
     setError(null)
     try {
       await preferences.save(next)
-      setConfig(next)
+      return true
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar.')
+      return false
     }
   }
   const choose = (provider: Provider) => {
+    if (provider === 'simulated') {
+      void save({ ...config, active: 'simulated' }).then((ok) => {
+        if (ok) markSimulatedChosen()
+      })
+      return
+    }
     const next = { ...config, active: provider }
     if (!missing(next)) void save(next)
     else setError(missing(next))
@@ -51,7 +61,7 @@ export function ModelSwitch() {
       open={open}
       onOpenChange={(v) => {
         setOpen(v)
-        if (v) setConfig(preferences.load())
+        if (v) setError(null)
       }}
     >
       <Dialog.Trigger asChild>

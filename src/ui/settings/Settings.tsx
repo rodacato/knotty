@@ -43,8 +43,10 @@ export function Settings() {
   const [passphrase, setPassphrase] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pickedSimulated, setPickedSimulated] = useState(false)
   const vault = useStore((s) => s.vault)
   const refreshVault = useStore((s) => s.refreshVault)
+  const markSimulatedChosen = useStore((s) => s.markSimulatedChosen)
   const catalogSettings = useStore((s) => s.catalogSettings)
   const saveCatalogSettings = useStore((s) => s.saveCatalogSettings)
   const [toolLevel, setToolLevel] = useState<ToolLevel>(catalogSettings.toolLevel)
@@ -57,6 +59,7 @@ export function Settings() {
     setToolLevel(useStore.getState().catalogSettings.toolLevel)
     setPassphrase('')
     setError('')
+    setPickedSimulated(false)
   }, [open, preferences, vault])
 
   const active = draft.active
@@ -84,6 +87,7 @@ export function Settings() {
     if (toolLevel !== catalogSettings.toolLevel) saveCatalogSettings({ ...catalogSettings, toolLevel })
     try {
       await preferences.save(draft, passphrase)
+      if (pickedSimulated && draft.active === 'simulated') markSimulatedChosen()
       refreshVault()
       setOpen(false)
     } catch (e) {
@@ -126,7 +130,11 @@ export function Settings() {
                     label={PRESETS[p].label}
                     onChange={() => {
                       if (p !== active) setModels({ kind: 'idle' })
+                      setPickedSimulated(p === 'simulated')
                       setDraft((b) => ({ ...b, active: p }))
+                    }}
+                    onClick={() => {
+                      if (p === 'simulated') setPickedSimulated(true)
                     }}
                     className={OPTION_ROW}
                   >
