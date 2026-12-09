@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
-import { openInStudio } from './helpers'
+import { expect, openInStudio, test, type Page } from './helpers'
 
 // «Ver en tu espacio» (D74): the room opens on «Combinar», and its pieces are a ticket under the band.
 
@@ -8,6 +7,8 @@ async function openRoom(page: Page) {
   await page.getByRole('button', { name: 'Ver en tu espacio' }).first().click()
   const room = page.getByRole('dialog', { name: 'Tu espacio con Knotty' })
   await expect(room).toBeVisible()
+  await expect(room.locator('canvas')).toBeVisible()
+  await expect(room.getByText('No se pudo mostrar el cuarto en 3D.')).toBeHidden()
   return room
 }
 

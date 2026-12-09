@@ -1,4 +1,40 @@
-import { expect, type Page } from '@playwright/test'
+import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test'
+
+export { expect, type Page }
+
+/**
+ * Shared test runner that fails on any uncaught page error or console.error.
+ * Every spec imports `test` from here instead of `@playwright/test`.
+ */
+export const test = base.extend<{ _noRuntimeErrors: void }>({
+  _noRuntimeErrors: [
+    async ({ page }, use, testInfo) => {
+      const errors: string[] = []
+      const onPageError = (error: Error) => {
+        errors.push(`pageerror: ${error.stack ?? error.message}`)
+      }
+      const onConsole = (message: ConsoleMessage) => {
+        if (message.type() === 'error') errors.push(`console.error: ${message.text()}`)
+      }
+      page.on('pageerror', onPageError)
+      page.on('console', onConsole)
+      try {
+        await use()
+      } finally {
+        page.off('pageerror', onPageError)
+        page.off('console', onConsole)
+        if (errors.length > 0) {
+          await testInfo.attach('runtime-errors', {
+            body: errors.join('\n'),
+            contentType: 'text/plain',
+          })
+        }
+      }
+      expect(errors, `Unexpected browser runtime errors:\n${errors.join('\n')}`).toEqual([])
+    },
+    { auto: true },
+  ],
+})
 
 // Shared by the flows and the demo recordings: each step waits on what the person would see, never on a timer.
 
