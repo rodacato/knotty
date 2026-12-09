@@ -26,6 +26,10 @@ const withKeys = (c: LLMConfiguration, keys: Keyring): LLMConfiguration => ({
   ...c,
   connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: keys[p] ?? c.connections[p].apiKey }])) as LLMConfiguration['connections'],
 })
+const stripKeys = (c: LLMConfiguration): LLMConfiguration => ({
+  ...c,
+  connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: '' }])) as LLMConfiguration['connections'],
+})
 
 /** How older versions saved it: fields in Spanish, and before that a `recordarEnPestana` flag. */
 interface SavedV1 {
@@ -63,43 +67,92 @@ export function createPreferences(storage: Storage = localStorage, tab: Storage 
   let current = read(storage, tab)
   /** The passphrase of an open vault, only in this tab's memory, to encrypt every change again without asking. */
   let passphrase: string | null = null
+  let generation = 0
+  let forgottenAt = 0
   if (vault.exists()) current = { ...current, keyStorage: 'encrypted' }
 
+  const listeners = new Set<() => void>()
+  const notify = () => {
+    for (const fn of listeners) {
+      try {
+        fn()
+      } catch {
+        /* isolate listener error */
+      }
+    }
+  }
   const state = (): VaultState => (!vault.exists() ? 'none' : passphrase === null ? 'locked' : 'open')
 
   return {
     load: () => current,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     vaultState: state,
     async save(c, newPassphrase) {
+      let nextPassphrase = passphrase
       if (c.keyStorage === 'encrypted' && state() === 'none') {
         if (!newPassphrase || newPassphrase.length < MIN_PASSPHRASE) throw new Error(`La frase necesita al menos ${MIN_PASSPHRASE} caracteres.`)
-        passphrase = newPassphrase
+        nextPassphrase = newPassphrase
       }
+      const gen = ++generation
       if (c.keyStorage !== 'encrypted' && state() === 'open') {
         vault.forget()
-        passphrase = null
+        nextPassphrase = null
       }
       // With the vault locked it is not sealed again: the keys it keeps would be lost.
-      if (c.keyStorage === 'encrypted' && passphrase !== null) await vault.seal(keyring(c), passphrase)
+      if (c.keyStorage === 'encrypted' && nextPassphrase !== null) {
+        await vault.seal(keyring(c), nextPassphrase)
+        if (generation !== gen) {
+          if (forgottenAt > gen) vault.forget()
+          return
+        }
+      }
+      passphrase = nextPassphrase
       current = c
-      const withoutKeys: LLMConfiguration = { ...c, connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: '' }])) as LLMConfiguration['connections'] }
+      const withoutKeys = stripKeys(c)
       try {
         storage.setItem(STORAGE_KEY, JSON.stringify(withoutKeys))
-        if (c.keyStorage === 'tab') tab.setItem(TAB_KEY, JSON.stringify(keyring(c)))
-        else removeStored(tab, TAB_KEY, OLDER_TAB_KEY)
       } catch {
         /* no storage (private window): the configuration lasts the session */
       }
+      try {
+        if (c.keyStorage === 'tab') tab.setItem(TAB_KEY, JSON.stringify(keyring(c)))
+        else removeStored(tab, TAB_KEY, OLDER_TAB_KEY)
+      } catch {
+        /* no session storage: keys stay only in memory */
+      }
+      notify()
     },
     async unlock(attempt) {
+      const gen = ++generation
       const keys = await vault.open(attempt)
+      if (generation !== gen) return
       passphrase = attempt
       current = withKeys({ ...current, keyStorage: 'encrypted' }, keys)
+      notify()
     },
     forgetKeys() {
-      vault.forget()
+      const gen = ++generation
+      forgottenAt = gen
       passphrase = null
-      current = { ...current, keyStorage: 'memory' }
+      vault.forget()
+      try {
+        removeStored(tab, TAB_KEY, OLDER_TAB_KEY)
+      } catch {
+        /* no session storage */
+      }
+      const cleared = stripKeys({ ...current, keyStorage: 'memory' })
+      current = cleared
+      try {
+        storage.setItem(STORAGE_KEY, JSON.stringify(cleared))
+      } catch {
+        /* no storage (private window): the configuration lasts the session */
+      }
+      notify()
     },
     listModels: (provider, connection) => (provider === 'anthropic' ? anthropicModels(connection.apiKey) : compatibleModels(connection, provider === 'openai')),
   }

@@ -15,7 +15,6 @@ import type { DesignKind } from '../../domain/design/kind'
 import { questionAnswerKey, type DesignState } from '../../domain/session/state'
 import { browsingFrom } from '../capture/address'
 import { ANY, type CatalogQuery } from '../capture/catalog'
-import type { DesignLibrary } from '../../ports/DesignLibrary'
 import type { Services } from '../services'
 import { moveTo, shownDesign, transition } from './scene'
 import type { Get, Set, Slice, Store } from './types'
@@ -57,10 +56,10 @@ export interface SessionSlice {
   openDesign(state: DesignState): void
   /** Keeps the open design in one of the person's places, under a name. */
   saveToPlace(place: number, name: string): Promise<boolean>
-  renamePlace(place: number, name: string): void
-  removePlace(place: number): void
+  renamePlace(place: number, name: string): Promise<boolean>
+  removePlace(place: number): Promise<boolean>
   /** A design the person kept takes the place of whatever is open; the caller asks first when that costs something. */
-  openPlace(place: number): Promise<void>
+  openPlace(place: number): Promise<boolean>
   applyProposal(): void
   /** The proposal with the solution Knotty builds for its critical findings, as one version; nothing when there is none. */
   applyProposalWithFix(): void
@@ -147,13 +146,6 @@ function stopExpert(get: Get) {
   get().cancelReview()
 }
 
-function inLibrary(set: Set, get: Get, change: (library: DesignLibrary) => void) {
-  const { services } = get()
-  if (!services) return
-  change(services.library)
-  set((s) => ({ libraryChanges: s.libraryChanges + 1 }))
-}
-
 export const createSession: Slice<SessionSlice> = (set, get) => ({
   services: null,
   state: null,
@@ -205,20 +197,27 @@ export const createSession: Slice<SessionSlice> = (set, get) => ({
   async saveToPlace(place, name) {
     const { services } = get()
     if (!services) return false
-    const stored = await services.library.saveTo(place, name)
-    set((s) => ({ libraryChanges: s.libraryChanges + 1 }))
-    return stored
+    return services.library.saveTo(place, name)
   },
-  renamePlace: (place, name) => inLibrary(set, get, (library) => library.rename(place, name)),
-  removePlace: (place) => inLibrary(set, get, (library) => library.remove(place)),
+  async renamePlace(place, name) {
+    const { services } = get()
+    if (!services) return false
+    return services.library.rename(place, name)
+  },
+  async removePlace(place) {
+    const { services } = get()
+    if (!services) return false
+    return services.library.remove(place)
+  },
 
   async openPlace(place) {
     const { services } = get()
-    if (!services) return
+    if (!services) return false
     const state = await services.library.open(place)
-    if (!state) return
+    if (!state) return false
     stopExpert(get)
-    set((s) => ({ ...opened(s, state), libraryOpen: false, libraryChanges: s.libraryChanges + 1 }))
+    set((s) => ({ ...opened(s, state), libraryOpen: false }))
+    return true
   },
 
   fromExample(example) {

@@ -53,7 +53,7 @@ function services(): Services {
     useCases: createUseCases({ llm: () => createSimulated(0), catalog: testCatalog, repository: { load: () => saved, save: (s) => { saved = s }, clear: () => { saved = null } } }),
     catalog: testCatalog,
     materials: { load: async () => testCatalog, settings: () => NO_SETTINGS, saveSettings: () => {} },
-    preferences: { vaultState: () => 'none' } as Services['preferences'],
+    preferences: { vaultState: () => 'none', subscribe: () => () => {} } as unknown as Services['preferences'],
     images: {} as Services['images'], files: {} as Services['files'], library: noLibrary, references: testReferences,
     debug: { visible: () => false, setVisible: () => {} },
   }

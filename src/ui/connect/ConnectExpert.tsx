@@ -11,7 +11,7 @@ import { Button, IconButton, Title } from '../system/components'
 import { ErrorText, Field, Input } from '../system/Field'
 import { RadioCard, RadioGroup } from '../system/RadioCard'
 import { Reveal } from '../system/Reveal'
-import { expertConnected } from '../shell/expertStatus'
+import { expertConnected, useLLMConfig } from '../shell/expertStatus'
 import { connectBlocker, planConnect } from './plan'
 
 const PROVIDERS: RealProvider[] = ['anthropic', 'openai', 'shellm']
@@ -71,7 +71,7 @@ function Body({ onClose }: { onClose: () => void }) {
 
 function Saved({ onClose, onNew }: { onClose: () => void; onNew: () => void }) {
   const { preferences } = useServices()
-  const config = preferences.load()
+  const config = useLLMConfig()
   const provider = config.active === 'simulated' ? null : config.active
   const { passphrase, setPassphrase, error, opening, open, canOpen } = useUnlockPassphrase(() => {
     if (expertConnected(preferences.load())) onClose()
@@ -134,7 +134,7 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
   const forgetKeys = useStore((s) => s.forgetKeys)
   const switchToSimulated = useStore((s) => s.switchToSimulated)
   const debugVisible = useStore((s) => s.debugVisible)
-  const base = preferences.load()
+  const base = useLLMConfig()
   const [provider, setProvider] = useState<RealProvider>(base.active === 'simulated' ? 'anthropic' : base.active)
   const [apiKey, setApiKey] = useState('')
   const [model, setModel] = useState('')

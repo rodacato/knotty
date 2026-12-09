@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import saved from './state-v1.fixture.json'
-import { migrateState } from './migrate'
+import { Design } from '../design/schema'
+import { migrateDesign, migrateState } from './migrate'
 import { DEFAULT_CONSTRUCTION } from '../furniture/modules/cabinet'
 import { currentDesign, DesignState } from './state'
 import { analyze } from '../checks/analysis'
@@ -136,5 +137,89 @@ describe('migrateState', () => {
 
   it('leaves the current format as it is', () => {
     expect(migrateState(migrated.data)).toBe(migrated.data)
+  })
+})
+
+describe('migrateDesign', () => {
+  it('migrates a format 1 design with Spanish keys, hardware ids and mueble faces', () => {
+    const v1Design = saved.versiones.find((v) => v.n === saved.actual)!.diseno
+    const migrated = Design.safeParse(migrateDesign(v1Design))
+    expect(migrated.error?.issues).toBeUndefined()
+    expect(migrated.success).toBe(true)
+    expect(JSON.stringify(migrated.data)).not.toContain('mueble.')
+    expect(migrated.data?.joints.some((j) => j.hardware.some((h) => h.hardwareId.startsWith('tornillo-')))).toBe(false)
+  })
+
+  it('migrates format 3 hardware ids and format 4 mueble faces on English designs', () => {
+    const current = currentDesign(DesignState.parse(migrateState(saved)))
+    const legacy = structuredClone(current)
+    legacy.joints[0].hardware = [{ hardwareId: 'tornillo-8x2', count: 4 }]
+    legacy.pieces[0].x = { from: { type: 'ref', ref: 'mueble.x0', offset: 0 }, to: null, length: null }
+
+    const parsed = Design.parse(migrateDesign(legacy))
+    expect(parsed.joints[0].hardware[0].hardwareId).toBe('screw-8x2')
+    expect(parsed.pieces[0].x.from).toEqual({ type: 'ref', ref: 'furniture.x0', offset: 0 })
+  })
+
+  it('is idempotent on current designs and returns non-objects unchanged', () => {
+    const current = currentDesign(DesignState.parse(migrateState(saved)))
+    const once = migrateDesign(current)
+    const twice = migrateDesign(once)
+    expect(once).toEqual(current)
+    expect(twice).toEqual(once)
+    expect(Design.safeParse(twice).success).toBe(true)
+    expect(migrateDesign(null)).toBeNull()
+    expect(migrateDesign('invalid')).toBe('invalid')
+    expect(migrateDesign([1, 2])).toEqual([1, 2])
+  })
+
+  it('ignores prototype keys and avoids Object.prototype lookups on values and answer keys', () => {
+    const raw = JSON.parse('{"__proto__":{"polluted":true},"constructor":"keep-ctor","toString":"keep-str","esquema":1,"piezas":[{"rol":"constructor","veta":"toString"}]}') as Record<string, unknown>
+    const migrated = migrateDesign(raw) as Record<string, unknown>
+    expect(Object.prototype).not.toHaveProperty('polluted')
+    expect(Object.hasOwn(migrated, '__proto__')).toBe(false)
+    expect(migrated.constructor).toBe('keep-ctor')
+    expect(migrated.toString).toBe('keep-str')
+    expect((migrated.pieces as Record<string, unknown>[])[0]).toEqual({ role: 'constructor', grain: 'toString' })
+
+    const v2 = {
+      format: 2,
+      chat: [{ answers: ['f:toString', 'f:constructor', 'f:frente'] }],
+      thumbnails: [{ angle: 'toString' }],
+    }
+    const migratedState = migrateState(v2) as { chat: { answers: string[] }[]; thumbnails: { view: string | null }[] }
+    expect(migratedState.chat[0].answers).toEqual(['f:toString', 'f:constructor', 'f:front'])
+    expect(migratedState.thumbnails[0].view).toBeNull()
+  })
+
+  it('handles cyclic objects while still migrating shared non-cyclic references', () => {
+    const shared = { ref: 'mueble.x0' }
+    const cyclic: Record<string, unknown> = { a: shared, b: shared }
+    cyclic.self = cyclic
+
+    const migrated = migrateDesign(cyclic) as Record<string, unknown>
+    expect(migrated.a).toEqual({ ref: 'furniture.x0' })
+    expect(migrated.b).toEqual({ ref: 'furniture.x0' })
+    expect((migrated.self as Record<string, unknown>).self).toBe(cyclic)
+  })
+
+  it('stops recursing cleanly on deeply nested objects', () => {
+    let deep: Record<string, unknown> = { ref: 'mueble.x0' }
+    for (let i = 0; i < 50; i += 1) deep = { child: deep }
+
+    const migrated = migrateDesign(deep) as Record<string, unknown>
+    let cursor: unknown = migrated
+    let depth = 0
+    while (cursor && typeof cursor === 'object' && 'child' in cursor) {
+      cursor = (cursor as Record<string, unknown>).child
+      depth += 1
+    }
+    expect(depth).toBe(50)
+    expect(cursor).toEqual({ ref: 'mueble.x0' })
+  })
+
+  it('returns non-plain objects like Uint8Array unchanged', () => {
+    const bytes = new Uint8Array([1, 2, 3])
+    expect(migrateDesign(bytes)).toBe(bytes)
   })
 })

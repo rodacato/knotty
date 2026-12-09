@@ -22,6 +22,7 @@ export interface LLMConfiguration {
 
 export interface Preferences {
   load(): LLMConfiguration
+  subscribe(listener: () => void): () => void
   /** `passphrase` is only needed to create the vault the first time keys are saved encrypted. */
   save(c: LLMConfiguration, passphrase?: string): Promise<void>
   vaultState(): VaultState

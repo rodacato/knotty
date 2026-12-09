@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createIndexedRepository } from '../../adapters/persistence/indexedDb'
 import { createUseCases } from '../../application/useCases'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
@@ -40,13 +40,15 @@ describe('keeping designs in «Mis muebles»', () => {
     expect(lossOf(store())).toBe('design')
   })
 
-  it('tells what shows the places to read them again', async () => {
+  it('notifies library subscribers when places change through the store', async () => {
     store().fromExample(own)
-    const before = store().libraryChanges
-    await store().saveToPlace(1, 'Mi librero')
-    store().renamePlace(1, 'El bueno')
-    expect(store().libraryChanges).toBe(before + 2)
+    const listener = vi.fn<() => void>()
+    const unsubscribe = library().subscribe(listener)
+    expect(await store().saveToPlace(1, 'Mi librero')).toBe(true)
+    expect(await store().renamePlace(1, 'El bueno')).toBe(true)
+    expect(listener).toHaveBeenCalledTimes(2)
     expect(library().places()[0]?.name).toBe('El bueno')
+    unsubscribe()
   })
 
   it('does not let another piece of furniture pass for the one a place holds', async () => {
@@ -66,7 +68,7 @@ describe('keeping designs in «Mis muebles»', () => {
     store().select(currentDesign(store().state!).pieces[0].id)
     store().openLibrary(true)
 
-    await store().openPlace(2)
+    expect(await store().openPlace(2)).toBe(true)
     expect(store().phase).toBe('studio')
     expect(currentDesign(store().state!).name).toBe(exampleBookcase.name)
     expect(store().selection).toBeNull()
@@ -78,14 +80,14 @@ describe('keeping designs in «Mis muebles»', () => {
   it('leaves the open design alone when the place is empty', async () => {
     store().fromExample(own)
     const open = store().state
-    await store().openPlace(4)
+    expect(await store().openPlace(4)).toBe(false)
     expect(store().state).toBe(open)
   })
 
   it('keeps the open design when its place is removed, as one that belongs to no place', async () => {
     store().fromExample(own)
     await store().saveToPlace(1, 'Mi librero')
-    store().removePlace(1)
+    expect(await store().removePlace(1)).toBe(true)
     expect(store().state).not.toBeNull()
     expect(lossOf(store())).toBe('design')
   })

@@ -1,11 +1,11 @@
 import { ArrowClockwise, ArrowLeft, ArrowRight, Camera, Image, Key, NotePencil, PlugsConnected, Plus, Trash, Warning } from '@phosphor-icons/react'
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { DesignKind } from '../../domain/design/kind'
 import { VIEWS, viewLabel, type View } from '../../domain/furniture/reading/reading'
 import { missing } from '../../ports/Preferences'
 import { AppFooter } from '../shell/AppFooter'
 import { AppHeader } from '../shell/AppHeader'
-import { expertConnected } from '../shell/expertStatus'
+import { expertConnected, useLLMConfig } from '../shell/expertStatus'
 import { useServices } from '../services'
 import { Button, Pencil } from '../system/components'
 import { Field, Input, Select, TextArea } from '../system/Field'
@@ -122,14 +122,13 @@ function Block({
 }
 
 export function Capture() {
-  const { images, preferences, useCases } = useServices()
+  const { images, useCases } = useServices()
   const reconstruct = useStore((s) => s.reconstruct)
   const simulatedChosen = useStore((s) => s.simulatedChosen)
   const error = useStore((s) => s.reconstructionError)
   const failedTrace = useStore((s) => s.failedTrace)
   const openConnect = useStore((s) => s.openConnect)
   const goHome = useStore((s) => s.goHome)
-  const settingsOpen = useStore((s) => s.settingsOpen)
   const draft = useStore((s) => s.draft)
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
@@ -150,9 +149,7 @@ export function Capture() {
   const [notes, setNotes] = useState(draft?.notes ?? '')
   const [processing, setProcessing] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
-  // Re-read when the settings close so the notice disappears as soon as you connect an expert.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- settingsOpen is the recompute trigger: preferences live in storage, outside React
-  const config = useMemo(() => preferences.load(), [preferences, settingsOpen])
+  const config = useLLMConfig()
   const missingKey = missing(config)
   const simulated = config.active === 'simulated'
   const connected = expertConnected(config)

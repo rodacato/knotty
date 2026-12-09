@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LLMConfiguration } from '../../../ports/Preferences'
 import { createVault } from './vault'
 import { INITIAL_CONFIGURATION, createPreferences } from './configuration'
@@ -153,5 +153,173 @@ describe('model preferences', () => {
     expect(reopened.load().connections.anthropic.apiKey).toBe(KEY)
     expect(n.local.getItem('despiece:v1:boveda')).toBeNull()
     expect(n.local.getItem('knotty:vault')).not.toBeNull()
+  })
+
+  it('notifies subscribers on save, unlock and forgetKeys, stops after unsubscribe, and keeps load() stable between changes', async () => {
+    const n = browser()
+    const p = n.open()
+    const listener = vi.fn<() => void>()
+    const unsubscribe = p.subscribe(listener)
+
+    const initialRef = p.load()
+    expect(p.load()).toBe(initialRef)
+
+    await p.save(withKey('encrypted'), 'frase larga y secreta')
+    expect(listener).toHaveBeenCalledTimes(1)
+    const savedRef = p.load()
+    expect(savedRef).not.toBe(initialRef)
+    expect(p.load()).toBe(savedRef)
+
+    const reopened = n.open()
+    const reopenedListener = vi.fn<() => void>()
+    const stopReopened = reopened.subscribe(reopenedListener)
+    await reopened.unlock('frase larga y secreta')
+    expect(reopenedListener).toHaveBeenCalledTimes(1)
+
+    reopened.forgetKeys()
+    expect(reopenedListener).toHaveBeenCalledTimes(2)
+
+    stopReopened()
+    await reopened.save(withKey('memory'))
+    expect(reopenedListener).toHaveBeenCalledTimes(2)
+
+    unsubscribe()
+    await p.save(withKey('memory'))
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not notify or mutate state when save or unlock fails', async () => {
+    const n = browser()
+    const p = n.open()
+    const listener = vi.fn<() => void>()
+    p.subscribe(listener)
+    const before = p.load()
+
+    await expect(p.save(withKey('encrypted'), 'corta')).rejects.toThrow('al menos 8')
+    expect(listener).not.toHaveBeenCalled()
+    expect(p.load()).toBe(before)
+    expect(p.vaultState()).toBe('none')
+
+    const failingVault = {
+      exists: () => false,
+      seal: vi.fn<() => Promise<void>>(async () => {
+        throw new Error('crypto failed')
+      }),
+      open: vi.fn<() => Promise<Record<string, string>>>(async () => ({})),
+      forget: vi.fn<() => void>(),
+    }
+    const broken = createPreferences(memoryStorage(), memoryStorage(), failingVault)
+    const brokenListener = vi.fn<() => void>()
+    broken.subscribe(brokenListener)
+    const brokenBefore = broken.load()
+
+    await expect(broken.save(withKey('encrypted'), 'frase larga y secreta')).rejects.toThrow('crypto failed')
+    expect(brokenListener).not.toHaveBeenCalled()
+    expect(broken.load()).toBe(brokenBefore)
+    expect(broken.vaultState()).toBe('none')
+
+    await p.save(withKey('encrypted'), 'frase larga y secreta')
+    const locked = n.open()
+    const lockedListener = vi.fn<() => void>()
+    locked.subscribe(lockedListener)
+    const lockedBefore = locked.load()
+    await expect(locked.unlock('frase equivocada')).rejects.toThrow('La frase no es correcta.')
+    expect(lockedListener).not.toHaveBeenCalled()
+    expect(locked.load()).toBe(lockedBefore)
+    expect(locked.vaultState()).toBe('locked')
+  })
+
+  it('forgetKeys clears apiKey in memory, tab storage, persisted keyStorage and the vault', async () => {
+    const n = browser()
+    const p = n.open()
+    await p.save({
+      ...withKey('tab'),
+      connections: {
+        ...withKey('tab').connections,
+        openai: { ...INITIAL_CONFIGURATION.connections.openai, apiKey: 'sk-openai-tab' },
+      },
+    })
+    expect(n.tab.dump()).toContain(KEY)
+
+    p.forgetKeys()
+    expect(p.load().keyStorage).toBe('memory')
+    expect(p.load().connections.anthropic.apiKey).toBe('')
+    expect(p.load().connections.openai.apiKey).toBe('')
+    expect(p.load().connections.shellm.apiKey).toBe('')
+    expect(n.tab.dump()).not.toContain(KEY)
+    expect(n.tab.dump()).not.toContain('sk-openai-tab')
+    expect(n.open().load().keyStorage).toBe('memory')
+    expect(n.open().load().connections.anthropic.apiKey).toBe('')
+  })
+
+  it('forgetKeys racing with an in-flight encrypted save does not resurrect keys or the vault', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    let sealed = false
+    let resolveSeal!: () => void
+    const deferredVault = {
+      exists: () => sealed,
+      seal: vi.fn<() => Promise<void>>(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveSeal = () => {
+              sealed = true
+              resolve()
+            }
+          }),
+      ),
+      open: vi.fn<() => Promise<Record<string, string>>>(async () => ({})),
+      forget: vi.fn<() => void>(() => {
+        sealed = false
+      }),
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    const listener = vi.fn<() => void>()
+    p.subscribe(listener)
+
+    const pendingSave = p.save(withKey('encrypted'), 'frase larga y secreta')
+    p.forgetKeys()
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(p.vaultState()).toBe('none')
+
+    resolveSeal()
+    await pendingSave
+
+    expect(deferredVault.forget).toHaveBeenCalledTimes(2)
+    expect(p.vaultState()).toBe('none')
+    expect(p.load().keyStorage).toBe('memory')
+    expect(p.load().connections.anthropic.apiKey).toBe('')
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('still clears tab keys when localStorage.setItem throws during save', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    const p = createPreferences(local, tab, createVault(local, 1000))
+    await p.save(withKey('tab'))
+    expect(tab.dump()).toContain(KEY)
+
+    const throwingLocal: Storage = {
+      ...local,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      },
+    }
+    const p2 = createPreferences(throwingLocal, tab, createVault(local, 1000))
+    await p2.save(withKey('memory'))
+    expect(tab.dump()).not.toContain(KEY)
+  })
+
+  it('isolates subscriber errors inside notify so remaining listeners still run', async () => {
+    const n = browser()
+    const p = n.open()
+    const second = vi.fn<() => void>()
+    p.subscribe(() => {
+      throw new Error('listener boom')
+    })
+    p.subscribe(second)
+
+    await p.save(withKey('memory'))
+    expect(second).toHaveBeenCalledTimes(1)
   })
 })

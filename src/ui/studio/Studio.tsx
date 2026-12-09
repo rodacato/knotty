@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tabs from '@radix-ui/react-tabs'
 import { ArrowsOut, Bell, CaretDown, CaretUp, ChatCircleText, Check, ClockCounterClockwise, Cube, DoorOpen, DownloadSimple, Export, Eye, FloppyDisk, EyeSlash, GearSix, GridFour, LinkSimple, MagnifyingGlass, PencilSimple, Plus, Ruler, VideoCamera, Stack, Warning, X, type Icon, DotsThree } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { exampleDesign } from '../../domain/furniture/examples'
 import type { FurniturePlan } from '../../domain/furniture/modules/plan'
@@ -14,7 +14,7 @@ import { useServices } from '../services'
 import { Button, IconButton } from '../system/components'
 import { Emblem } from '../system/Brand'
 import { HistoryButtons, HistoryKeys } from './HistoryKeys'
-import { useExpertStatus } from '../shell/expertStatus'
+import { useExpertStatus, useLLMConfig } from '../shell/expertStatus'
 import { draftOf, useStore, type EditSide, type SceneMode, type View } from '../store'
 import type { CabinetPlan } from '../../domain/furniture/modules/cabinet'
 import { partName, type Parts, type PartSpec } from '../../domain/furniture/modules/parts'
@@ -300,18 +300,15 @@ const BAND = 'font-display text-base uppercase disabled:bg-transparent'
 /** `editing`: notices and history give way to the edit panel, so their buttons wait for it to end. `onLeave`: on a wide screen the way out of editing is the header's one vermilion action (UI-93). */
 function Header({ state, shown, pending, overlay, editing, onOpen, onLeave }: { state: DesignState; shown: Design; pending: number; overlay: Overlay | null; editing: boolean; onOpen: (o: Overlay) => void; onLeave?: () => void }) {
   const debugVisible = useStore((s) => s.debugVisible)
-  const { preferences } = useServices()
   const openSettings = useStore((s) => s.openSettings)
   const openSpotlight = useStore((s) => s.openSpotlight)
   const openLibrary = useStore((s) => s.openLibrary)
   const goHome = useStore((s) => s.goHome)
   const { library } = useServices()
-  const settingsOpen = useStore((s) => s.settingsOpen)
   const { plan, diverged } = currentPlan(state)
   // The plan describes the current version; an older one or a proposal in view only has its measures.
   const summary = plan && !diverged && shown === currentDesign(state) ? moduleOf(plan).summary(plan, shown.dimensions) : measuresSummary(shown.dimensions)
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- settingsOpen is the recompute trigger: preferences live in storage, outside React
-  const active = useMemo(() => activeLabel(preferences.load()), [preferences, settingsOpen])
+  const active = activeLabel(useLLMConfig())
   const { available } = useExpertStatus()
   const openConnect = useStore((s) => s.openConnect)
   const label = available ? active : 'Sin experto'

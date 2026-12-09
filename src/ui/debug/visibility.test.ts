@@ -19,7 +19,7 @@ function services(saved: boolean) {
     useCases: createUseCases({ llm: () => createSimulated(0), catalog: testCatalog, repository: { load: () => state, save: (e) => void (state = e), clear: () => void (state = null) } }),
     catalog: testCatalog,
     materials: { load: async () => testCatalog, settings: () => NO_SETTINGS, saveSettings: () => {} },
-    preferences: { vaultState: () => 'none' } as unknown as Services['preferences'],
+    preferences: { vaultState: () => 'none', subscribe: () => () => {} } as unknown as Services['preferences'],
     images: {} as Services['images'],
     files: {} as Services['files'],
     library: noLibrary,

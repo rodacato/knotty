@@ -7,7 +7,18 @@ import { testReferences } from '../../domain/furniture/fixtures/references.test-
 import { NO_SETTINGS } from '../../domain/materials/catalog'
 import type { DesignState } from '../../domain/session/state'
 import type { LLMProvider } from '../../ports/LLMProvider'
+import type { LLMConfiguration } from '../../ports/Preferences'
 import type { Services } from '../services'
+
+const DEFAULT_CONFIG: LLMConfiguration = {
+  active: 'simulated',
+  keyStorage: 'memory',
+  connections: {
+    anthropic: { model: '', host: '', apiKey: '' },
+    openai: { model: '', host: '', apiKey: '' },
+    shellm: { model: '', host: '', apiKey: '' },
+  },
+}
 
 export function testServices(expert: LLMProvider = createSimulated(0)) {
   let saved: DesignState | null = null
@@ -17,9 +28,14 @@ export function testServices(expert: LLMProvider = createSimulated(0)) {
     catalog: testCatalog,
     materials: { load: async () => testCatalog, settings: () => NO_SETTINGS, saveSettings: () => {} },
     preferences: {
-      load: () => ({ active: 'simulated', keyStorage: 'memory', connections: { anthropic: { model: '', host: '', apiKey: '' }, openai: { model: '', host: '', apiKey: '' }, shellm: { model: '', host: '', apiKey: '' } } }),
+      load: () => DEFAULT_CONFIG,
+      subscribe: () => () => {},
+      save: async () => {},
       vaultState: () => 'none',
-    } as Services['preferences'],
+      unlock: async () => {},
+      forgetKeys: () => {},
+      listModels: async () => [],
+    },
     images: {} as Services['images'],
     files: createGzipDesignFileCodec('test'),
     library: noLibrary,

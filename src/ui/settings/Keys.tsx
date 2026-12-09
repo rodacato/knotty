@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { LockKey } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { missing, PRESETS } from '../../ports/Preferences'
-import { useServices } from '../services'
+import { useLLMConfig } from '../shell/expertStatus'
 import { Button, Title } from '../system/components'
 import { ForgetKeysPrompt, UnlockForm } from '../system/Unlock'
 import { useStore } from '../store'
@@ -53,14 +53,13 @@ export function Unlock({ onOpen, autoFocus = false }: { onOpen?: () => void; aut
 
 /** On arrival, asks for what the chosen expert needs: the passphrase of the saved keys, or a key lost on reload. */
 export function KeysGate() {
-  const { preferences } = useServices()
   const vault = useStore((s) => s.vault)
   const closed = useStore((s) => s.gateClosed)
   const settingsOpen = useStore((s) => s.settingsOpen)
   const close = useStore((s) => s.closeGate)
   const switchToSimulated = useStore((s) => s.switchToSimulated)
   const openConnect = useStore((s) => s.openConnect)
-  const config = preferences.load()
+  const config = useLLMConfig()
   const locked = vault === 'locked'
   const missingKey = missing(config)
   const connectOpen = useStore((s) => s.connectOpen)

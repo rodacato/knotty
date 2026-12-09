@@ -22,8 +22,6 @@ export interface SettingsSlice {
   spotlightAsk: Asking | null
   /** «Mis muebles», over any screen. */
   libraryOpen: boolean
-  /** Counts what changed in the places, which live outside the store, so what shows them reads again. */
-  libraryChanges: number
   /** The debug tools are shown: the Konami code, Ctrl+Shift+D or the settings switch. */
   debugVisible: boolean
 
@@ -34,6 +32,8 @@ export interface SettingsSlice {
   openConnect(open: boolean): void
   unlock(passphrase: string): Promise<void>
   forgetKeys(): void
+  /** Marks that the person deliberately chose the simulated expert without triggering a second save. */
+  markSimulatedChosen(): void
   switchToSimulated(): void
   closeGate(): void
   /** After saving settings, the vault may have changed. */
@@ -51,7 +51,6 @@ export const createSettings: Slice<SettingsSlice> = (set, get) => ({
   spotlightOpen: false,
   spotlightAsk: null,
   libraryOpen: false,
-  libraryChanges: 0,
   debugVisible: false,
 
   setDebugVisible: (debugVisible) => {
@@ -77,11 +76,13 @@ export const createSettings: Slice<SettingsSlice> = (set, get) => ({
     set({ vault: services.preferences.vaultState() })
   },
 
+  markSimulatedChosen: () => set({ gateClosed: true, simulatedChosen: true }),
+
   switchToSimulated() {
-    const { services } = get()
+    const { services, markSimulatedChosen } = get()
     if (!services) return
     void services.preferences.save({ ...services.preferences.load(), active: 'simulated' }).catch(() => {})
-    set({ gateClosed: true, simulatedChosen: true })
+    markSimulatedChosen()
   },
 
   closeGate: () => set({ gateClosed: true }),
