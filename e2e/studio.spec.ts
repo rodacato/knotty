@@ -1,12 +1,14 @@
-import { expect, test } from '@playwright/test'
-import { ask, openInStudio, studioMeasures, studioTitle } from './helpers'
+import { ask, expect, openInStudio, studioMeasures, studioTitle, test, type Page } from './helpers'
 
-// The main flows with the Simulado expert: free and deterministic. Assertions read the DOM, never the 3D canvas.
+// The main flows with the Simulado expert: free and deterministic. Assertions check the DOM and verify the 3D canvas mounts without falling back.
 
 test('a ficha opens in the Studio with the conversation ready', async ({ page }) => {
   await openInStudio(page, 'Librero abierto')
   await expect(studioMeasures(page)).toContainText('1950 × 900 × 290 mm')
-  await expect(page.getByRole('img', { name: /^Librero abierto en 3D/ })).toBeVisible()
+  const viewport3d = page.getByRole('img', { name: /^Librero abierto en 3D/ })
+  await expect(viewport3d).toBeVisible()
+  await expect(viewport3d.locator('canvas')).toBeVisible()
+  await expect(page.getByText('No se pudo dibujar el mueble en 3D')).toBeHidden()
   await expect(page.getByRole('textbox', { name: 'Mensaje para Knotty' })).toBeVisible()
 })
 
@@ -46,7 +48,7 @@ test('the design survives a reload', async ({ page }) => {
 })
 
 test.describe('the spotlight', () => {
-  const pickShoeRack = async (page: import('@playwright/test').Page) => {
+  const pickShoeRack = async (page: Page) => {
     await page.keyboard.press('ControlOrMeta+k')
     const search = page.getByRole('combobox', { name: 'Buscar un mueble' })
     await search.fill('zapatera')
