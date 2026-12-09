@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { compose } from './composition'
 import { App } from './ui/App'
+import { AppErrorBoundary } from './ui/AppErrorBoundary'
 import './ui/system/tokens.css'
 import { registerPwa } from './pwa'
 
@@ -11,7 +12,9 @@ const composeOnce = () => (services ??= compose())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App compose={composeOnce} />
+    <AppErrorBoundary>
+      <App compose={composeOnce} />
+    </AppErrorBoundary>
   </StrictMode>,
 )
 
