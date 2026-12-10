@@ -7,8 +7,7 @@ import { Operation } from '../domain/editing/operations/schema'
 import { Requirement } from '../domain/checks/requirements/requirements'
 import { Question } from '../domain/session/state'
 import type { DesignError } from '../domain/design/validation/errors'
-import type { FurnitureModule } from '../domain/furniture/modules/module'
-import { FURNITURE_KINDS, MODULES, type FurnitureKind, type FurniturePlan, type PlanOf } from '../domain/furniture/modules/plan'
+import { FURNITURE_KINDS, MODULES, type FurnitureKind, type FurniturePlan, type PlanOf, type ExpertOf } from '../domain/furniture/modules/plan'
 import type { PhotoReading, View } from '../domain/furniture/reading/reading'
 import type { KnowledgeSelection } from '../domain/furniture/knowledge/select'
 import { CarpenterOpinion, type Check } from '../domain/checks/viability/viability'
@@ -55,16 +54,15 @@ export interface ReviewRequest {
   knowledge?: KnowledgeSelection | null
 }
 
-type ExpertPlan<K extends FurnitureKind> = (typeof MODULES)[K] extends FurnitureModule<PlanOf<K>, infer E> ? E : PlanOf<K>
-export type ExpertPlans = { [K in FurnitureKind]: ExpertPlan<K> | null }
+export type ExpertPlans = { [K in FurnitureKind]: ExpertOf<K> | null }
 
 const planField = <K extends FurnitureKind>(kind: K, describe: (what: string) => string) =>
-  (MODULES[kind].expert.schema ?? MODULES[kind].schema).nullable().describe(describe(MODULES[kind].expert.what)) as unknown as z.ZodNullable<z.ZodType<ExpertPlan<K>>>
+  (MODULES[kind].expert.schema ?? MODULES[kind].schema).nullable().describe(describe(MODULES[kind].expert.what)) as unknown as z.ZodNullable<z.ZodType<ExpertOf<K>>>
 
 /** One nullable field per module, named by its kind and in the order of MODULES: a new module shows up in the expert's schema by itself. */
 const planFields = (describe: (what: string) => string) =>
   Object.fromEntries(FURNITURE_KINDS.map((kind) => [kind, planField(kind, describe)])) as unknown as {
-    [K in FurnitureKind]: z.ZodNullable<z.ZodType<ExpertPlan<K>>>
+    [K in FurnitureKind]: z.ZodNullable<z.ZodType<ExpertOf<K>>>
   }
 
 /** Every plan field, as the schema and the prompts name them: "`bed`, `table` or `cabinet`". */
