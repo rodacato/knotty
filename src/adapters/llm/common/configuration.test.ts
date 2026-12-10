@@ -256,12 +256,17 @@ describe('model preferences', () => {
     const local = memoryStorage()
     const tab = memoryStorage()
     let sealed = false
+    let sealStarted!: () => void
+    const sealReady = new Promise<void>((resolve) => {
+      sealStarted = resolve
+    })
     let resolveSeal!: () => void
     const deferredVault = {
       exists: () => sealed,
       seal: vi.fn<() => Promise<void>>(
         () =>
           new Promise<void>((resolve) => {
+            sealStarted()
             resolveSeal = () => {
               sealed = true
               resolve()
@@ -278,6 +283,7 @@ describe('model preferences', () => {
     p.subscribe(listener)
 
     const pendingSave = p.save(withKey('encrypted'), 'frase larga y secreta')
+    await sealReady
     p.forgetKeys()
     expect(listener).toHaveBeenCalledTimes(1)
     expect(p.vaultState()).toBe('none')
@@ -290,6 +296,219 @@ describe('model preferences', () => {
     expect(p.load().keyStorage).toBe('memory')
     expect(p.load().connections.anthropic.apiKey).toBe('')
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgetKeys racing with an in-flight unlock does not resurrect keys or reopen the vault', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    await createPreferences(local, tab, createVault(local, 1000)).save(withKey('encrypted'), 'frase larga y secreta')
+
+    const baseVault = createVault(local, 1000)
+    const decrypted = await baseVault.open('frase larga y secreta')
+    let openStarted!: () => void
+    const openReady = new Promise<void>((resolve) => {
+      openStarted = resolve
+    })
+    let resolveOpen!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: baseVault.seal,
+      open: vi.fn<typeof baseVault.open>(async () => {
+        openStarted()
+        await new Promise<void>((resolve) => {
+          resolveOpen = resolve
+        })
+        return decrypted
+      }),
+      forget: vi.fn<typeof baseVault.forget>(() => baseVault.forget()),
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    const listener = vi.fn<() => void>()
+    p.subscribe(listener)
+
+    const pendingUnlock = p.unlock('frase larga y secreta')
+    await openReady
+    p.forgetKeys()
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(p.vaultState()).toBe('none')
+
+    resolveOpen()
+    await pendingUnlock
+
+    expect(p.vaultState()).toBe('none')
+    expect(baseVault.exists()).toBe(false)
+    expect(p.load().keyStorage).toBe('memory')
+    expect(p.load().connections.anthropic.apiKey).toBe('')
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('serializes save(encrypted) followed immediately by save(memory) without leaving an orphaned vault', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    const baseVault = createVault(local, 1000)
+    let sealStarted!: () => void
+    const sealReady = new Promise<void>((resolve) => {
+      sealStarted = resolve
+    })
+    let resolveSeal!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: vi.fn<typeof baseVault.seal>(async (keys, phrase) => {
+        sealStarted()
+        await new Promise<void>((resolve) => {
+          resolveSeal = resolve
+        })
+        await baseVault.seal(keys, phrase)
+      }),
+      open: baseVault.open,
+      forget: vi.fn<typeof baseVault.forget>(() => baseVault.forget()),
+    }
+    const p = createPreferences(local, tab, deferredVault)
+
+    const saveEncrypted = p.save(withKey('encrypted'), 'frase larga y secreta')
+    const saveMemory = p.save(withKey('memory'))
+
+    await sealReady
+    resolveSeal()
+    await Promise.all([saveEncrypted, saveMemory])
+
+    expect(p.vaultState()).toBe('none')
+    expect(baseVault.exists()).toBe(false)
+    expect(p.load().keyStorage).toBe('memory')
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    expect(reloaded.vaultState()).toBe('none')
+    expect(reloaded.load().keyStorage).toBe('memory')
+  })
+
+  it('serializes save(encrypted) followed immediately by save(tab) without leaving an orphaned vault', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    const baseVault = createVault(local, 1000)
+    let sealStarted!: () => void
+    const sealReady = new Promise<void>((resolve) => {
+      sealStarted = resolve
+    })
+    let resolveSeal!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: vi.fn<typeof baseVault.seal>(async (keys, phrase) => {
+        sealStarted()
+        await new Promise<void>((resolve) => {
+          resolveSeal = resolve
+        })
+        await baseVault.seal(keys, phrase)
+      }),
+      open: baseVault.open,
+      forget: vi.fn<typeof baseVault.forget>(() => baseVault.forget()),
+    }
+    const p = createPreferences(local, tab, deferredVault)
+
+    const saveEncrypted = p.save(withKey('encrypted'), 'frase larga y secreta')
+    const saveTab = p.save(withKey('tab'))
+
+    await sealReady
+    resolveSeal()
+    await Promise.all([saveEncrypted, saveTab])
+
+    expect(p.vaultState()).toBe('none')
+    expect(baseVault.exists()).toBe(false)
+    expect(p.load().keyStorage).toBe('tab')
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    expect(reloaded.vaultState()).toBe('none')
+    expect(reloaded.load().keyStorage).toBe('tab')
+    expect(reloaded.load().connections.anthropic.apiKey).toBe(KEY)
+  })
+
+  it('serializes unlock followed immediately by save(encrypted) so the vault stays open and re-seals', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    await createPreferences(local, tab, createVault(local, 1000)).save(withKey('encrypted'), 'frase larga y secreta')
+
+    const baseVault = createVault(local, 1000)
+    let openStarted!: () => void
+    const openReady = new Promise<void>((resolve) => {
+      openStarted = resolve
+    })
+    let resolveOpen!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: baseVault.seal,
+      open: vi.fn<typeof baseVault.open>(async (phrase) => {
+        openStarted()
+        await new Promise<void>((resolve) => {
+          resolveOpen = resolve
+        })
+        return baseVault.open(phrase)
+      }),
+      forget: baseVault.forget,
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    expect(p.vaultState()).toBe('locked')
+
+    const updated: LLMConfiguration = {
+      ...withKey('encrypted'),
+      connections: {
+        ...withKey('encrypted').connections,
+        openai: { ...INITIAL_CONFIGURATION.connections.openai, apiKey: 'sk-openai-after-unlock' },
+      },
+    }
+    const pendingUnlock = p.unlock('frase larga y secreta')
+    const pendingSave = p.save(updated)
+
+    await openReady
+    resolveOpen()
+    await Promise.all([pendingUnlock, pendingSave])
+
+    expect(p.vaultState()).toBe('open')
+    expect(p.load().connections.openai.apiKey).toBe('sk-openai-after-unlock')
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    await reloaded.unlock('frase larga y secreta')
+    expect(reloaded.load().connections.openai.apiKey).toBe('sk-openai-after-unlock')
+  })
+
+  it('serializes unlock followed immediately by save(memory) so the vault ends forgotten', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    await createPreferences(local, tab, createVault(local, 1000)).save(withKey('encrypted'), 'frase larga y secreta')
+
+    const baseVault = createVault(local, 1000)
+    let openStarted!: () => void
+    const openReady = new Promise<void>((resolve) => {
+      openStarted = resolve
+    })
+    let resolveOpen!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: baseVault.seal,
+      open: vi.fn<typeof baseVault.open>(async (phrase) => {
+        openStarted()
+        await new Promise<void>((resolve) => {
+          resolveOpen = resolve
+        })
+        return baseVault.open(phrase)
+      }),
+      forget: baseVault.forget,
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    expect(p.vaultState()).toBe('locked')
+
+    const pendingUnlock = p.unlock('frase larga y secreta')
+    const pendingSave = p.save(withKey('memory'))
+
+    await openReady
+    resolveOpen()
+    await Promise.all([pendingUnlock, pendingSave])
+
+    expect(p.vaultState()).toBe('none')
+    expect(baseVault.exists()).toBe(false)
+    expect(p.load().keyStorage).toBe('memory')
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    expect(reloaded.vaultState()).toBe('none')
+    expect(reloaded.load().keyStorage).toBe('memory')
   })
 
   it('still clears tab keys when localStorage.setItem throws during save', async () => {
@@ -321,5 +540,155 @@ describe('model preferences', () => {
 
     await p.save(withKey('memory'))
     expect(second).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves unlocked keys when a pre-unlock save with empty keys runs after unlock', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    await createPreferences(local, tab, createVault(local, 1000)).save(withKey('encrypted'), 'frase larga y secreta')
+
+    const baseVault = createVault(local, 1000)
+    let openStarted!: () => void
+    const openReady = new Promise<void>((resolve) => {
+      openStarted = resolve
+    })
+    let resolveOpen!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: baseVault.seal,
+      open: vi.fn<typeof baseVault.open>(async (phrase) => {
+        openStarted()
+        await new Promise<void>((resolve) => {
+          resolveOpen = resolve
+        })
+        return baseVault.open(phrase)
+      }),
+      forget: baseVault.forget,
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    expect(p.vaultState()).toBe('locked')
+    expect(p.load().connections.anthropic.apiKey).toBe('')
+
+    const pendingUnlock = p.unlock('frase larga y secreta')
+    const pendingSave = p.save({ ...p.load(), active: 'simulated' })
+
+    await openReady
+    resolveOpen()
+    await Promise.all([pendingUnlock, pendingSave])
+
+    expect(p.vaultState()).toBe('open')
+    expect(p.load().active).toBe('simulated')
+    expect(p.load().connections.anthropic.apiKey).toBe(KEY)
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    expect(reloaded.load().active).toBe('simulated')
+    await reloaded.unlock('frase larga y secreta')
+    expect(reloaded.load().connections.anthropic.apiKey).toBe(KEY)
+  })
+
+  it('merges a pre-unlock partial key save with unlocked keys instead of wiping other providers', async () => {
+    const local = memoryStorage()
+    const tab = memoryStorage()
+    await createPreferences(local, tab, createVault(local, 1000)).save(withKey('encrypted'), 'frase larga y secreta')
+
+    const baseVault = createVault(local, 1000)
+    let openStarted!: () => void
+    const openReady = new Promise<void>((resolve) => {
+      openStarted = resolve
+    })
+    let resolveOpen!: () => void
+    const deferredVault = {
+      exists: () => baseVault.exists(),
+      seal: baseVault.seal,
+      open: vi.fn<typeof baseVault.open>(async (phrase) => {
+        openStarted()
+        await new Promise<void>((resolve) => {
+          resolveOpen = resolve
+        })
+        return baseVault.open(phrase)
+      }),
+      forget: baseVault.forget,
+    }
+    const p = createPreferences(local, tab, deferredVault)
+    expect(p.vaultState()).toBe('locked')
+
+    const lockedSnapshot = p.load()
+    const pendingUnlock = p.unlock('frase larga y secreta')
+    const pendingSave = p.save({
+      ...lockedSnapshot,
+      connections: {
+        ...lockedSnapshot.connections,
+        openai: { ...lockedSnapshot.connections.openai, apiKey: 'sk-openai-partial' },
+      },
+    })
+
+    await openReady
+    resolveOpen()
+    await Promise.all([pendingUnlock, pendingSave])
+
+    expect(p.vaultState()).toBe('open')
+    expect(p.load().connections.anthropic.apiKey).toBe(KEY)
+    expect(p.load().connections.openai.apiKey).toBe('sk-openai-partial')
+
+    const reloaded = createPreferences(local, tab, createVault(local, 1000))
+    await reloaded.unlock('frase larga y secreta')
+    expect(reloaded.load().connections.anthropic.apiKey).toBe(KEY)
+    expect(reloaded.load().connections.openai.apiKey).toBe('sk-openai-partial')
+  })
+
+  it('ignores unlock when no vault exists and does not leak a passphrase', async () => {
+    const n = browser()
+    const p = n.open()
+    const listener = vi.fn<() => void>()
+    p.subscribe(listener)
+
+    expect(p.vaultState()).toBe('none')
+    await p.unlock('frase larga y secreta')
+    expect(p.vaultState()).toBe('none')
+    expect(p.load().keyStorage).toBe('memory')
+    expect(listener).not.toHaveBeenCalled()
+    await expect(p.save(withKey('encrypted'))).rejects.toThrow('al menos 8')
+    expect(p.vaultState()).toBe('none')
+
+    // Also when queued right after switching from encrypted to memory.
+    await p.save(withKey('encrypted'), 'frase larga y secreta')
+    expect(p.vaultState()).toBe('open')
+    const pendingMemory = p.save(withKey('memory'))
+    const pendingUnlock = p.unlock('otra frase larga')
+    await Promise.all([pendingMemory, pendingUnlock])
+
+    expect(p.vaultState()).toBe('none')
+    expect(p.load().keyStorage).toBe('memory')
+    await expect(p.save(withKey('encrypted'))).rejects.toThrow('al menos 8')
+    expect(p.vaultState()).toBe('none')
+  })
+
+  it('recovers the operation queue after a concurrent unlock or save rejection', async () => {
+    const n = browser()
+    await n.open().save(withKey('encrypted'), 'frase larga y secreta')
+    const p = n.open()
+
+    const badUnlock = p.unlock('frase equivocada')
+    const goodUnlock = p.unlock('frase larga y secreta')
+    await expect(badUnlock).rejects.toThrow('La frase no es correcta.')
+    await goodUnlock
+    expect(p.vaultState()).toBe('open')
+    expect(p.load().connections.anthropic.apiKey).toBe(KEY)
+
+    const failingVault = {
+      exists: () => false,
+      seal: vi.fn<() => Promise<void>>(async () => {
+        throw new Error('seal failed')
+      }),
+      open: vi.fn<() => Promise<Record<string, string>>>(async () => ({})),
+      forget: vi.fn<() => void>(),
+    }
+    const p2 = createPreferences(memoryStorage(), memoryStorage(), failingVault)
+    const badSave = p2.save(withKey('encrypted'), 'frase larga y secreta')
+    const goodSave = p2.save(withKey('memory'))
+    await expect(badSave).rejects.toThrow('seal failed')
+    await goodSave
+    expect(p2.load().active).toBe('anthropic')
+    expect(p2.load().keyStorage).toBe('memory')
   })
 })

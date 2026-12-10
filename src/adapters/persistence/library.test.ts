@@ -257,7 +257,7 @@ describe('the places of the library', () => {
     expect(listener).toHaveBeenCalledTimes(6)
   })
 
-  it('skips corrupt summaries on startup and resets openPlace when it pointed to one', async () => {
+  it('skips corrupt summaries on startup when no valid placeState exists and resets openPlace when it pointed to one', async () => {
     const factory = new IDBFactory()
     const repo = await start(factory)
     repo.save(named('Librero'))
@@ -268,8 +268,9 @@ describe('the places of the library', () => {
       const req = factory.open(DATABASE, 2)
       req.onsuccess = () => {
         const db = req.result
-        const tx = db.transaction([PLACES, META], 'readwrite')
+        const tx = db.transaction([PLACES, PLACE_STATES, META], 'readwrite')
         tx.objectStore(PLACES).put({ place: 1, name: 'Corrupto', savedAt: '2026-10-13T10:00:00.000Z', design: { broken: true } }, 1)
+        tx.objectStore(PLACE_STATES).delete(1)
         tx.objectStore(META).put({ place: 1, saved: true }, OPEN_PLACE)
         tx.oncomplete = () => {
           db.close()
@@ -286,6 +287,77 @@ describe('the places of the library', () => {
     const again = await start(factory)
     expect(again.library.places()[0]).toBeNull()
     expect(again.library.current()).toEqual({ place: null, saved: false })
+  })
+
+  it('recovers corrupt summaries from valid placeStates, keeps openPlace intact, and heals PLACES in IndexedDB', async () => {
+    const factory = new IDBFactory()
+    const repo = await start(factory)
+    repo.save(named('Librero'))
+    await repo.library.saveTo(1, 'Mi librero')
+    repo.save(named('Mesa'))
+    repo.library.detach()
+    await repo.library.saveTo(2, 'Mesa del taller')
+    await repo.library.open(1)
+    await repo.settled()
+
+    // Corrupt slot 1 summary (keeping custom name) and wipe slot 2 summary name (should fall back to design.name).
+    await new Promise<void>((resolve, reject) => {
+      const req = factory.open(DATABASE, 2)
+      req.onsuccess = () => {
+        const db = req.result
+        const tx = db.transaction([PLACES, META], 'readwrite')
+        tx.objectStore(PLACES).put({ place: 1, name: 'Mi librero', savedAt: '2026-10-13T10:00:00.000Z', design: { broken: true } }, 1)
+        tx.objectStore(PLACES).put({ place: 2, name: '', savedAt: '2026-10-13T10:00:00.000Z', design: { broken: true } }, 2)
+        tx.objectStore(META).put({ place: 1, saved: true }, OPEN_PLACE)
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+        tx.onabort = () => {
+          db.close()
+          reject(tx.error)
+        }
+      }
+      req.onerror = () => reject(req.error)
+    })
+
+    const recovered = await start(factory)
+    expect(recovered.library.places()[0]).toMatchObject({
+      place: 1,
+      name: 'Mi librero',
+      design: currentDesign(named('Librero')),
+    })
+    expect(recovered.library.places()[1]).toMatchObject({
+      place: 2,
+      name: 'Mesa',
+      design: currentDesign(named('Mesa')),
+    })
+    expect(recovered.library.current()).toEqual({ place: 1, saved: true })
+    await recovered.settled()
+
+    // Verify PLACES was healed in IndexedDB and PLACE_STATES remained intact.
+    const rawPlaces = await new Promise<unknown[]>((resolve, reject) => {
+      const req = factory.open(DATABASE, 2)
+      req.onsuccess = () => {
+        const db = req.result
+        const tx = db.transaction([PLACES], 'readonly')
+        const getAll = tx.objectStore(PLACES).getAll()
+        tx.oncomplete = () => {
+          db.close()
+          resolve(getAll.result)
+        }
+        tx.onabort = () => {
+          db.close()
+          reject(tx.error)
+        }
+      }
+      req.onerror = () => reject(req.error)
+    })
+    expect(rawPlaces).toHaveLength(2)
+    expect(rawPlaces[0]).toMatchObject({ place: 1, name: 'Mi librero', design: currentDesign(named('Librero')) })
+    expect(rawPlaces[1]).toMatchObject({ place: 2, name: 'Mesa', design: currentDesign(named('Mesa')) })
+    expect(await recovered.library.read(1)).toEqual(named('Librero'))
+    expect(await recovered.library.read(2)).toEqual(named('Mesa'))
   })
 
   it('migrates legacy design summaries on startup', async () => {
@@ -432,5 +504,40 @@ describe('the places of the library', () => {
     const afterDetach = await start(factory)
     expect(afterDetach.library.places()[1]?.name).toBe('Mesa')
     expect(afterDetach.library.current()).toEqual({ place: null, saved: false })
+  })
+
+  it('isolates throwing subscribers so operations succeed, other listeners run, and point() persists openPlace', async () => {
+    const factory = new IDBFactory()
+    const repo = await start(factory)
+    const healthy = vi.fn<() => void>()
+    repo.library.subscribe(() => {
+      throw new Error('subscriber boom')
+    })
+    repo.library.subscribe(healthy)
+
+    repo.save(named('Librero'))
+    expect(await repo.library.saveTo(1, 'Librero')).toBe(true)
+    expect(healthy).toHaveBeenCalledTimes(1)
+
+    expect(await repo.library.rename(1, 'Renombrado')).toBe(true)
+    expect(healthy).toHaveBeenCalledTimes(2)
+
+    repo.library.detach()
+    expect(healthy).toHaveBeenCalledTimes(3)
+    expect(repo.library.current()).toEqual({ place: null, saved: false })
+    await repo.settled()
+
+    const afterDetach = await start(factory)
+    expect(afterDetach.library.current()).toEqual({ place: null, saved: false })
+
+    expect(await repo.library.open(1)).not.toBeNull()
+    expect(healthy).toHaveBeenCalledTimes(4)
+    await repo.settled()
+
+    const afterOpen = await start(factory)
+    expect(afterOpen.library.current()).toEqual({ place: 1, saved: true })
+
+    expect(await repo.library.remove(1)).toBe(true)
+    expect(healthy).toHaveBeenCalledTimes(5)
   })
 })
