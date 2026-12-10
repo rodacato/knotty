@@ -119,8 +119,8 @@ A ficha that comes out invalid, or that has to be adapted, points to a gap. Befo
 
 How the legs were added to the cabinet is the typical walkthrough:
 
-1. **The plan** (`modules/<module>.ts`): the new option in the schema, with its `.describe` (it is what the expert reads), and its labels for the ficha sheet.
-2. **The builder** (same file, and `modules/common.ts` for what they share): the pieces and joints that the option adds. Knotty builds every piece, so they cannot overlap.
+1. **The plan** (`modules/<module>/schema.ts`, with labels and fields in `schema.ts`/`fields.ts`/`describe.ts`, or a single file like `modules/shoeRack.ts` for smaller modules): the new option in the schema, with its `.describe` (it is what the expert reads), and its labels for the ficha sheet.
+2. **The builder** (`modules/<module>/build.ts` and its helpers, or the same file for single-file modules, plus `modules/common.ts` for what they share): the pieces and joints that the option adds. Knotty builds every piece, so they cannot overlap.
 3. **The numeric assumptions** (`domain/assumptions.ts`): each figure with its source.
 4. **The checks** (`domain/checks/structure/`): if an existing rule reads what changed, its version goes up; if a new one is needed, it goes in the registry.
 5. **The expert's guide** (`adapters/llm/prompts/modules/<module>.vN.md`, written by hand for cabinet, bed and table): its version and its budget in `prompts.test.ts` go up. Since it changes what the expert sees, you have to run `npm run compare` by hand (it costs tokens) and compare with the last report.

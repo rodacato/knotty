@@ -35,7 +35,7 @@ First the engine builds it; then the chat learns to ask for it.
 
 | What | Where | Detail |
 |---|---|---|
-| An option the plan could not say, or a cut | The module's schema and builder (`src/domain/furniture/modules/`), its variants and its tests | [Fichas, section 2](fichas.md#2-when-knotty-cannot-build-it-add-support) |
+| An option the plan could not say, or a cut | The module's schema and builder (`src/domain/furniture/modules/`), its variants (`bench/variants/`) and its tests | [Fichas, section 2](fichas.md#2-when-knotty-cannot-build-it-add-support) |
 | A material | The catalog (`public/catalog/catalog.json`) | Bench without the expert and the «Preparar materiales» page |
 | How it is asked for in the chat | Workflow 1 | |
 
@@ -46,7 +46,7 @@ To choose what comes next, count in how many fichas the feature appears in `gaps
 1. Write the candidate: the `plan`, or the `design` piece by piece if no module builds it.
 2. `npm run probe -- --diff <code> candidate.json`: it says whether the engine builds it, with how many pieces and which findings; a critical one is marked. It writes nothing.
 3. `npm run probe -- --adopt <code> candidate.json` saves it with its `expect`; from then on `npm test` watches it.
-4. If it opens a new module or use: its variants in the module and its phrases in the corpus (workflow 1).
+4. If it opens a new module or use: its variants in `bench/variants/` and its phrases in the corpus (workflow 1).
 
 Viable means the engine builds it and the checks find nothing critical. It does not prove the real piece of furniture holds. Detail: [Fichas, section 1](fichas.md#1-from-an-idea-or-some-photos-to-a-ficha).
 
@@ -66,10 +66,10 @@ A case goes in the cheapest place that can fail for what you want to guard.
 
 | You want to guard that… | The case is… | It goes in | What runs it |
 |---|---|---|---|
-| A plan gives the expected piece of furniture | A ficha, or a variant of the module | `src/adapters/references/`; the module's `benchVariants` | `npm test`; `npm run probe` to work on it |
+| A plan gives the expected piece of furniture | A ficha, or a variant of the module | `src/adapters/references/`; `bench/variants/` | `npm test`; `npm run probe` to work on it |
 | A chat request is read without the expert | A phrase and what it means | `scripts/autonomy/corpus/`; once taught, also `intent.test.ts` | `npm test`; `npm run autonomy` for the list |
 | Knotty reacts well to an answer of the expert, good or bad | A request, a fixed answer and what may change | `src/application/useCases/reactions.test-util.ts` | `npm test` |
-| The real expert does what was asked | A request and what must come out | `src/application/bench/cases.ts` | `npm run compare` |
+| The real expert does what was asked | A request and what must come out | `bench/cases.ts` | `npm run compare` |
 | A piece of advice is correct and safe | A hard question with its review | The private folder | `npm run compare:hard` |
 
 Phrases and fixed answers are said about a bench variant, not about a piece of furniture invented apart.

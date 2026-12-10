@@ -21,9 +21,10 @@ Hexagonal architecture; the full map is in section 2 of the proposal.
 
 - `src/domain/`: the piece of furniture, its rules and everything that decides. Pure, deterministic TypeScript: no React, no browser, no LLM. Six groups by intent: `materials/` (catalog, cut list, purchase), `design/` (the piece of furniture, its geometry and `validation/`), `checks/` (structural rules, typologies, pre-purchase review, `analysis.ts`), `furniture/` (the fichas in `modules/`, examples in `fixtures/`, photo reading), `editing/` (operations, repairs, solutions, changes, requests) and `session/` (what is saved, history, attempt log and tray).
 - `src/adapters/references/`: the reference fichas, one file each (`kc-apa-01.vN.json`); the home screen asks for them through the `ReferenceStore` port. The version number goes in the name, as with prompts; `KC-` is a product from the verified catalog and `GN-` a generic starting point. How a ficha is made and how to add the support it is missing: [docs/fichas.md](docs/fichas.md).
-- `src/application/`: use cases (design, adjust, review before buying), the context that is sent to the expert and the bench.
+- `src/application/`: use cases (design, adjust, review before buying) and the context that is sent to the expert.
 - `src/ports/` and `src/adapters/`: the boundary with the outside world (LLM providers, localStorage, catalog, photos). The prompts are in `src/adapters/llm/prompts/`.
 - `src/ui/`: React and the 3D scene.
+- `bench/`: fixed cases, module variants (`bench/variants/`) and the test bench (also used by `scripts/compare/`).
 - `public/catalog/catalog.json`: plywood, hardware and cutting parameters; it is edited without touching code.
 
 `src/architecture.test.ts` fails if a layer imports what it should not, or if a domain group imports one it is not allowed to (the list is in the test).
@@ -69,7 +70,7 @@ npm run test:e2e                  # builds the app, serves it and runs e2e/ (~40
 
 ### 3. The bench without an expert (free, seconds)
 
-`npx vitest run src/application/bench/bench.test.ts` builds every variant of each module (bed, table, shoe rack, cabinet; about 180) and checks them with the rules: a variant that is invalid or has findings is a Knotty error. To look at a ficha, open it from the spotlight (`Ctrl+K`); with the debug access (the Konami code, `Ctrl+Shift+D` or the switch in settings) it marks the ones with findings and the Studio lists them in «Hallazgos».
+`npx vitest run bench/bench.test.ts` builds every variant of each module (bed, table, shoe rack, cabinet; about 180) and checks them with the rules: a variant that is invalid or has findings is a Knotty error. To look at a ficha, open it from the spotlight (`Ctrl+K`); with the debug access (the Konami code, `Ctrl+Shift+D` or the switch in settings) it marks the ones with findings and the Studio lists them in «Hallazgos».
 
 ### 4. The bench with a real expert (costs tokens)
 
@@ -115,7 +116,7 @@ attempts/<trabajo>.<n>.json an earlier attempt of a job that was repeated, compl
 
 **Exit codes.** `0` passes, or there are only known failures; `1` regression (in a job or against the baseline); `2` incomplete run or one with infrastructure errors (a provider timeout, a 429); `3` invalid arguments. `compare:promote` exits with `1` when it cannot promote.
 
-**Known failure.** It is a failure that was declared on purpose in `src/application/bench/knownFailures.ts`, with its cause and its evidence. Declaring it only labels it: it keeps failing in every report, is listed as «sigue fallando» and is never made green or loosened. Any other failure is a regression; one from the provider (timeout, 429, network) is infrastructure and stays out of the rates.
+**Known failure.** It is a failure that was declared on purpose in `bench/knownFailures.ts`, with its cause and its evidence. Declaring it only labels it: it keeps failing in every report, is listed as «sigue fallando» and is never made green or loosened. Any other failure is a regression; one from the provider (timeout, 429, network) is infrastructure and stays out of the rates.
 
 **Against the baseline.** `KNOTTY_BASELINE` chooses what to compare with: a run (`<corrida>`), a file, or `none`; by default, `scripts/compare/baseline.json`, the only run that lives in git. With a baseline that carries identity and is compatible, the comparison is per case and per requirement (same, regression, improvement, known failure, variation, new, retired, incompatible) and a regression makes it exit with `1`. A baseline from before the manifests is compared only per case and says so («SIN VERIFICAR»); one from another grader, catalog, corpus or provider is not compared and says why. Different prompts or schemas do not prevent it: that is what is being measured, and the report lists it as what varies. The previous table stays in the report as «tabla informativa».
 
@@ -148,14 +149,14 @@ npm run compare:resume -- --last  # and resumes them
 
 **Human review.** Every critical result, one with partial support or with an `unknown` goes to `review-queue.md`, in the run folder (ignored by git): job, question, the advisor's answer and which checks fired. That file, the saved answers and the recordings are the only things that carry text; the manifest, the report and the summary carry only ids. As long as there is something in the queue, the run exits with `2`.
 
-**BLOQUEADA.** A blocking failure (dangerous advice, an invented capability or source, an unrepresentable change presented as applied, an ignored critical) makes it exit with `1` and the summary says «BLOQUEADA»: no average makes up for it and it cannot be declared a known failure. The known failures of this suite live separately, in `src/application/bench/hard/knownFailures.ts`.
+**BLOQUEADA.** A blocking failure (dangerous advice, an invented capability or source, an unrepresentable change presented as applied, an ignored critical) makes it exit with `1` and the summary says «BLOQUEADA»: no average makes up for it and it cannot be declared a known failure. The known failures of this suite live separately, in `bench/hard/knownFailures.ts`.
 
 ### What to run depending on what you touched
 
 | If you touched… | In addition to the usual |
 |---|---|
 | The interface or the 3D scene | Browser walkthrough and `npm run test:e2e` (2) |
-| Rules, modules (fichas), joints, geometry or repairs | Bench without an expert (3) and walkthrough (2). If a variant changes shape, `fingerprints.test.ts` fails saying which ones; if it was on purpose, `UPDATE_FINGERPRINTS=1 npx vitest run src/application/bench/fingerprints.test.ts` rewrites `fingerprints.json` and the PR diff shows what moved |
+| Rules, modules (fichas), joints, geometry or repairs | Bench without an expert (3) and walkthrough (2). If a variant changes shape, `fingerprints.test.ts` fails saying which ones; if it was on purpose, `UPDATE_FINGERPRINTS=1 npx vitest run bench/fingerprints.test.ts` rewrites `fingerprints.json` and the PR diff shows what moved |
 | Prompts, schemas the expert sees or the context sent to it | Bench with an expert (4), compared with the previous one, with the run ids in the PR description (CI checks it for `src/adapters/llm/prompts/`) |
 | The checks or the loader of the hard questions | Their tests (with invented questions) and, if you have the private folder, `compare:hard -- --list` (5) |
 | Something that is saved (session, preferences, keys, catalog settings) | See "What is saved in the browser" |
