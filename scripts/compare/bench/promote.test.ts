@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { parseManifest } from '../../../src/application/bench/manifest'
+import { parseManifest } from '../../../bench/manifest'
 import { promoteRun } from './promoteRun'
 import { RATE_LIMIT, scripted, simulatedRun, tempDir } from './runs.test-util'
 import { createRunStore } from '../shared/store'

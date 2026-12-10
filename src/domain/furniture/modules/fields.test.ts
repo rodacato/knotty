@@ -5,6 +5,7 @@ import { testCatalog } from '../fixtures/catalog.test-util'
 import { boardsFor } from '../../materials/catalog'
 import { isVisible, valueFields, type FieldSpec, type ValueField } from './fields'
 import type { FurnitureModule } from './module'
+import { benchVariantsOf } from '../../../../bench/variants'
 import { MODULES, type FurniturePlan } from './plan'
 
 // Every module's form, checked against its schema and its builder: a field that edits the wrong thing, or leaves a plan Knotty cannot build, fails here.
@@ -63,7 +64,7 @@ function spread(fields: FieldSpec<Plan>[], variants: Plan[]) {
 const schemaAt = (schema: z.ZodType, path: string) => path.split('.').reduce<z.ZodType>((s, key) => (s as z.ZodObject).shape[key] as z.ZodType, schema)
 
 describe.each(modules.map((m) => [m.kind, m] as const))('the %s form', (_, module) => {
-  const variants = module.benchVariants().map(([, plan]) => plan)
+  const variants = benchVariantsOf(module.kind).map(([, plan]) => plan as Plan)
   const fields = valueFields(module.fields)
 
   it('edits every key of its schema, but those left out on purpose', () => {

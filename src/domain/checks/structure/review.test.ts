@@ -8,6 +8,7 @@ import { exampleBookcase } from '../../furniture/fixtures/bookcase'
 import { newCriticals } from './review'
 import { maxSpan, deflection, sagThickness, deflectionSeverity } from './rules/deflection'
 import { stiffness } from '../../materials/grades'
+import { benchCabinets } from '../../../../bench/variants'
 import { buildPlan, MODULES } from '../../furniture/modules/plan'
 import { extent, ref } from '../../design/builders'
 
@@ -19,7 +20,7 @@ const findings = (d: Design) => {
 
 describe('R1 shelf sag', () => {
   it('a bottom lying on the floor does not sag: the floor holds all of it', () => {
-    const [, plan] = MODULES.cabinet.benchVariants().find(([, p]) => p.base === 'floor')!
+    const [, plan] = benchCabinets().find(([, p]) => p.base === 'floor')!
     const wide = MODULES.cabinet.withMeasures(plan, { ...plan.dimensions, width: 1100 })
     const { design } = buildPlan(wide, testCatalog)
     const bottom = design.pieces.find((p) => p.role === 'bottom')!
@@ -118,7 +119,7 @@ describe('R1 shelf sag', () => {
 })
 
 describe('a box on legs', () => {
-  const sideboard = MODULES.cabinet.benchVariants().find(([name]) => name === 'aparador con patas')![1]
+  const sideboard = benchCabinets().find(([name]) => name === 'aparador con patas')![1]
   const without = (d: Design, drop: (id: string) => boolean): Design => ({ ...d, pieces: d.pieces.filter((p) => !drop(p.id)), joints: d.joints.filter((u) => !drop(u.a) && !drop(u.b)) })
 
   it('its bottom is not on the floor: the span between legs is checked for sag, and the rails keep it within', () => {

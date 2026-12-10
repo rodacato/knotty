@@ -1,6 +1,6 @@
 import { isDrawerPart, type Design, type Piece } from '../../design/schema'
 import { anchored, knockDown, levelled, sequence, step, tableSequence, type GuidePhase } from './guide'
-import type { TablePlan } from './table'
+import type { TablePlan } from './table/schema'
 
 // The order a table, a desk or a bench goes together in: the sequence of fabricacion-y-armado.md §3.1. Its frame is squared before the top goes on, since no back holds it square; a desk's pedestal comes first, for the frame joins it.
 

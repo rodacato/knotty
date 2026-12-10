@@ -3,6 +3,7 @@ import { testCatalog } from '../fixtures/catalog.test-util'
 import type { FieldSpec } from './fields'
 import type { FurnitureModule } from './module'
 import { partName } from './parts'
+import { benchCabinets, benchVariantsOf } from '../../../../bench/variants'
 import { FURNITURE_KINDS, MODULES, type FurniturePlan } from './plan'
 
 const keys = (fields: FieldSpec<FurniturePlan>[]): string[] =>
@@ -13,7 +14,7 @@ const notes = (fields: FieldSpec<FurniturePlan>[]): { text: string; about?: stri
 
 describe.each(FURNITURE_KINDS)('the parts of %s', (kind) => {
   const module = MODULES[kind] as unknown as FurnitureModule<FurniturePlan>
-  const variants = module.benchVariants()
+  const variants = benchVariantsOf(kind) as [string, FurniturePlan][]
 
   it('gather every field of its form, each in one part only; a cabinet’s columns are the interior view’s', () => {
     const form = keys(module.fields)
@@ -53,7 +54,7 @@ describe.each(FURNITURE_KINDS)('the parts of %s', (kind) => {
 describe('how a part reads', () => {
   it('agrees with how many there are', () => {
     const cabinet = MODULES.cabinet
-    const [, plan] = cabinet.benchVariants().find(([name]) => name === 'alacena')!
+    const [, plan] = benchCabinets().find(([name]) => name === 'alacena')!
     const doors = cabinet.parts.list.find((p) => p.id === 'doors')!
     const one = { ...plan, columns: [{ width: 1, cells: [{ height: 1, content: 'door' as const, shelves: 0, doors: 1 }] }] }
     expect(doors.summary(one, '')).toBe('1 puerta sobrepuesta')

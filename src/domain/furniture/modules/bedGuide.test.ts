@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { sourceProblem } from '../../sources.test-util'
 import { testCatalog } from '../fixtures/catalog.test-util'
-import { bedModule, buildBed } from './bed'
+import { benchBeds } from '../../../../bench/variants'
+import { buildBed } from './bed'
 import { bedPhases } from './bedGuide'
 
-const cases = bedModule.benchVariants().map(([name, plan]) => ({ name, plan, design: buildBed(plan, testCatalog).design }))
+const cases = benchBeds().map(([name, plan]) => ({ name, plan, design: buildBed(plan, testCatalog).design }))
 describe('bed-specific assembly guides', () => {
   it.each(cases)('$name assigns each real piece once and puts the platform after its frame', ({ plan, design }) => {
     const phases = bedPhases(plan, design)

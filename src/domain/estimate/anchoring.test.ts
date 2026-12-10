@@ -8,7 +8,8 @@ import { exampleBookcase } from '../furniture/fixtures/bookcase'
 import { testCatalog } from '../furniture/fixtures/catalog.test-util'
 import { exampleNightstand } from '../furniture/fixtures/nightstand'
 import { exampleWallCabinet } from '../furniture/fixtures/wallCabinet'
-import { buildPlan, MODULES } from '../furniture/modules/plan'
+import { allBenchVariants } from '../../../bench/variants'
+import { buildPlan } from '../furniture/modules/plan'
 import { anchoringAdvice, anchoringOf } from './anchoring'
 import { estimatePurchase } from './purchase'
 
@@ -58,7 +59,7 @@ describe('what an anchored piece is fixed to the wall with', () => {
 
   it('answers for every anchored ficha and module variant on every wall', () => {
     const fichas = createReferenceStore(import.meta.glob<unknown>('../../adapters/references/*.json', { import: 'default', eager: true })).all().map((r) => exampleDesign(exampleOf(r), testCatalog).design)
-    const variants = Object.values(MODULES).flatMap((m) => m.benchVariants().map(([, plan]) => buildPlan(plan, testCatalog).design))
+    const variants = allBenchVariants().map(({ plan }) => buildPlan(plan, testCatalog).design)
     const anchored = [...fichas, ...variants].filter((d) => d.wallAnchored)
     expect(anchored.length).toBeGreaterThan(50)
     for (const d of anchored) {

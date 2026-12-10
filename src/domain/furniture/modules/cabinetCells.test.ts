@@ -3,6 +3,7 @@ import { analyze } from '../../checks/analysis'
 import { resolveGeometry } from '../../design/resolve'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { testReferences } from '../fixtures/references.test-util'
+import { benchCabinets } from '../../../../bench/variants'
 import { buildCabinet, cabinetModule, DEFAULT_CONSTRUCTION, leafCells, pullsIn, type CabinetPlan, type PlanCell } from './cabinet'
 import { addColumn, cellAt, cellLayout, cellPaths, chooseInCell, contentAt, refusedContents, joinCells, joinSides, lineShare, moveLine, ONLY_COLUMN, removeColumn, resizeCell, splitCell, weightForShare } from './cabinetCells'
 import { FurniturePlan } from './plan'
@@ -381,7 +382,7 @@ describe('the contents a cell cannot take', () => {
 describe('sliding doors chosen in one cell of a cabinet with overlay fronts', () => {
   it('leave the furniture as deep as its plan says, in every door cell of every variant: with no front left outside, the carcass reaches the front', () => {
     const short: string[] = []
-    for (const [name, plan] of cabinetModule.benchVariants() as [string, CabinetPlan][])
+    for (const [name, plan] of benchCabinets())
       for (const path of cellPaths(plan).filter((at) => cellAt(plan, at)!.content === 'door')) {
         const next = chooseInCell(plan, path, 'doors', 'sliding')
         if (!next || !FurniturePlan.safeParse(next).success) continue

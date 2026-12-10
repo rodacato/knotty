@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { exampleBookcase } from './fixtures/bookcase'
 import { sideboardPlan, testReferences } from './fixtures/references.test-util'
 import { valueFields } from './modules/fields'
-import { FurniturePlan, MODULES } from './modules/plan'
+import { benchTables } from '../../../bench/variants'
+import { FurniturePlan } from './modules/plan'
 import { tableModule, type TablePlan } from './modules/table'
 import { kindChange, kindOf, planForKind, settleKind, startingKind, type KnownKind } from './kind'
 
 const k = (kind: KnownKind['kind'], source: KnownKind['source']): KnownKind => ({ kind, source })
-const table = MODULES.table.benchVariants()[0][1]
+const table = benchTables()[0][1]
 
 describe('which kind a design keeps', () => {
   it('nothing overrides the person but the person', () => {
@@ -81,7 +82,7 @@ describe('changing what a table is for', () => {
   const oakDesk = testReferences.latest('KC-ESC-07')!.plan as TablePlan
 
   it('«Uso» and «Tipo de mueble» give the same plan: a desk made a dining table loses its pedestal either way, and the plan holds', () => {
-    const desk = MODULES.table.benchVariants().find(([name]) => name === 'escritorio con 3 cajones a la izquierda')![1]
+    const desk = benchTables().find(([name]) => name === 'escritorio con 3 cajones a la izquierda')![1]
     const dining = byKind(desk, 'diningTable')
     expect(dining).toEqual(byUso(desk, 'dining'))
     expect(dining).toMatchObject({ use: 'dining', name: 'Escritorio con cajonera', pedestal: { side: 'none', drawers: 0 } })
@@ -89,7 +90,7 @@ describe('changing what a table is for', () => {
   })
 
   it('a coffee table made a desk loses its low shelf either way', () => {
-    const coffee = MODULES.table.benchVariants().find(([name]) => name === 'centro')![1]
+    const coffee = benchTables().find(([name]) => name === 'centro')![1]
     expect(coffee.shelf).toBe(true)
     expect(byKind(coffee, 'desk')).toEqual(byUso(coffee, 'desk'))
     expect(byKind(coffee, 'desk').shelf).toBe(false)

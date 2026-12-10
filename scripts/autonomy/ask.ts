@@ -1,4 +1,4 @@
-import { preservation } from '../../src/application/bench/preservation'
+import { preservation } from '../../bench/preservation'
 import { createUseCases, currentPlan } from '../../src/application/useCases'
 import { valueFields } from '../../src/domain/furniture/modules/fields'
 import { moduleOf, type FurnitureKind, type FurniturePlan } from '../../src/domain/furniture/modules/plan'

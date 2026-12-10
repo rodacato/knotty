@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseRecording, type Recording } from '../../../src/adapters/llm/replay'
-import type { Classification, JobRecord, Manifest } from '../../../src/application/bench/manifest'
-import { assertNoSecrets, parseManifest } from '../../../src/application/bench/manifest'
-import type { ReportRow } from '../../../src/application/bench/report'
+import type { Classification, JobRecord, Manifest } from '../../../bench/manifest'
+import { assertNoSecrets, parseManifest } from '../../../bench/manifest'
+import type { ReportRow } from '../../../bench/report'
 
 // One directory per run: manifest, one file per job, its recording, telemetry and design, and the report.
 //   <root>/<runId>/manifest.json  jobs/<jobId>.json  recordings/<jobId>.json  telemetry/<jobId>.json  designs/<jobId>.json  report.md

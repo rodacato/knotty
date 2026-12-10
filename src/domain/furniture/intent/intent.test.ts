@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { analyze } from '../../checks/analysis'
 import { exampleBookcase } from '../fixtures/bookcase'
 import { testCatalog } from '../fixtures/catalog.test-util'
-import { MODULES, buildPlan, type FurniturePlan } from '../modules/plan'
+import { allBenchVariants, benchVariantsOf } from '../../../../bench/variants'
+import { buildPlan, type FurnitureKind, type FurniturePlan } from '../modules/plan'
 import type { CabinetPlan, PlanCell } from '../modules/cabinet'
 import { answerQuestion } from './answers'
 import { normalize, parseIntent, type Intent } from './intent'
 
 // Spanish requests and what Knotty reads in them without the expert; null is the expert's.
 
-const variant = (kind: keyof typeof MODULES, name: string) => {
-  const found = (MODULES[kind].benchVariants() as [string, FurniturePlan][]).find(([n]) => n === name)
+const variant = (kind: FurnitureKind, name: string): FurniturePlan => {
+  const found = (benchVariantsOf(kind) as [string, FurniturePlan][]).find(([n]) => n === name)
   if (!found) throw new Error(`no variant ${name}`)
   return found[1]
 }
@@ -466,8 +467,8 @@ describe('parseIntent', () => {
   })
 
   it('the phrases come from each module\'s labels: every variant with a base understands «sin zoclo» and «con zoclo», and the others do not', () => {
-    const read = Object.values(MODULES).flatMap((module) =>
-      (module.benchVariants() as [string, FurniturePlan][]).flatMap(([, plan]) => ['sin zoclo', 'con zoclo'].map((phrase) => ({ base: 'base' in plan, field: fieldOf(parseIntent(phrase, plan, buildPlan(plan, testCatalog).design, testCatalog)) }))),
+    const read = allBenchVariants().flatMap(({ plan }) =>
+      ['sin zoclo', 'con zoclo'].map((phrase) => ({ base: 'base' in plan, field: fieldOf(parseIntent(phrase, plan, buildPlan(plan, testCatalog).design, testCatalog)) })),
     )
     expect(read.filter((r) => r.base !== (r.field === 'base'))).toEqual([])
     expect(read.some((r) => !r.base)).toBe(true)

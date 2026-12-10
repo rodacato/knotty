@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { REFERENCED, ROOT, sourceProblem } from '../../sources.test-util'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { testReferences } from '../fixtures/references.test-util'
-import { buildTable, tableModule, type TablePlan } from './table'
+import { benchTables } from '../../../../bench/variants'
+import { buildTable, type TablePlan } from './table'
 import { tablePhases } from './tableGuide'
 
-const plans: [string, TablePlan][] = [...tableModule.benchVariants(), ...testReferences.all().flatMap((r): [string, TablePlan][] => (r.plan?.kind === 'table' ? [[r.code, r.plan]] : []))]
+const plans: [string, TablePlan][] = [...benchTables(), ...testReferences.all().flatMap((r): [string, TablePlan][] => (r.plan?.kind === 'table' ? [[r.code, r.plan]] : []))]
 const guides = plans.map(([name, plan]) => {
   const { design } = buildTable(plan, testCatalog)
   return { name, plan, design, phases: tablePhases(plan, design) }

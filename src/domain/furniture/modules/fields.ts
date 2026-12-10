@@ -1,5 +1,5 @@
 import type { BoardUse } from '../../materials/catalog'
-import type { PlanColumn } from './cabinet'
+import type { PlanColumn } from './cabinet/schema'
 
 // A plan's form as data: each module lists its fields and the studio draws them, so a new kind of furniture needs no form of its own.
 // Every field reads and writes the plan through a typed get/set pair; set gives back the same plan when the value does not change.

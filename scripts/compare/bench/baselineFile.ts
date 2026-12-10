@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { TrialRecord } from '../../../src/application/bench/classify'
-import type { Manifest } from '../../../src/application/bench/manifest'
-import { baselineOf, type PromotedBaseline } from '../../../src/application/bench/promote'
-import type { Baseline, ReportRow } from '../../../src/application/bench/report'
+import type { TrialRecord } from '../../../bench/classify'
+import type { Manifest } from '../../../bench/manifest'
+import { baselineOf, type PromotedBaseline } from '../../../bench/promote'
+import type { Baseline, ReportRow } from '../../../bench/report'
 import { TRACKED_BASELINE } from '../shared/paths'
 import { createRunStore, RUN_ID, writeAtomic, type RunStore, type StoredJob } from '../shared/store'
 

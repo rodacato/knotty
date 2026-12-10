@@ -4,7 +4,8 @@ import { basesOf } from '../domain/furniture/examples'
 import { testCatalog } from '../domain/furniture/fixtures/catalog.test-util'
 import { exampleSideboard, testReferences } from '../domain/furniture/fixtures/references.test-util'
 import { currentDesign } from '../domain/session/state'
-import { buildPlan, MODULES, type FurniturePlan } from '../domain/furniture/modules/plan'
+import { benchVariantsOf } from '../../bench/variants'
+import { buildPlan, type FurnitureKind, type FurniturePlan } from '../domain/furniture/modules/plan'
 import type { LLMProvider } from '../ports/LLMProvider'
 import { quickActions } from './quickActions'
 import { createUseCases } from './useCases'
@@ -17,7 +18,7 @@ const noExpert = new Proxy({ id: 'none', label: 'Nadie' } as LLMProvider, {
 const useCases = createUseCases({ llm: () => noExpert, catalog: testCatalog, repository: { load: () => null, save: () => {}, clear: () => {} } })
 const signal = () => new AbortController().signal
 
-const variant = (kind: keyof typeof MODULES, name: string) => (MODULES[kind].benchVariants() as [string, FurniturePlan][]).find(([n]) => n === name)![1]
+const variant = (kind: FurnitureKind, name: string) => (benchVariantsOf(kind) as [string, FurniturePlan][]).find(([n]) => n === name)![1]
 const opened = (plan: FurniturePlan) => useCases.fromExample(buildPlan(plan, testCatalog).design, plan)
 
 const PIECES: [string, FurniturePlan][] = [

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
-import { standingAgainst } from '../../../src/application/bench/against'
-import { KNOWN_FAILURES } from '../../../src/application/bench/knownFailures'
-import { baselineOf, canPromote } from '../../../src/application/bench/promote'
+import { standingAgainst } from '../../../bench/against'
+import { KNOWN_FAILURES } from '../../../bench/knownFailures'
+import { baselineOf, canPromote } from '../../../bench/promote'
 import { readBaselineFile, readRunResults, writeBaselineFile } from './baselineFile'
 import type { RunStore } from '../shared/store'
 

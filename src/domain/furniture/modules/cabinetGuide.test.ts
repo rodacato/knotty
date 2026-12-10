@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { REFERENCED, ROOT, sourceProblem } from '../../sources.test-util'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { testReferences } from '../fixtures/references.test-util'
-import { buildCabinet, cabinetModule, type CabinetPlan } from './cabinet'
+import { benchCabinets } from '../../../../bench/variants'
+import { buildCabinet, type CabinetPlan } from './cabinet'
 import { cabinetPhases } from './cabinetGuide'
 import { MODULES } from './plan'
 
-const plans: [string, CabinetPlan][] = [...cabinetModule.benchVariants(), ...testReferences.all().flatMap((r): [string, CabinetPlan][] => (r.plan?.kind === 'cabinet' ? [[r.code, r.plan]] : []))]
+const plans: [string, CabinetPlan][] = [...benchCabinets(), ...testReferences.all().flatMap((r): [string, CabinetPlan][] => (r.plan?.kind === 'cabinet' ? [[r.code, r.plan]] : []))]
 const guides = plans.map(([name, plan]) => {
   const { design } = buildCabinet(plan, testCatalog)
   return { name, plan, design, phases: cabinetPhases(plan, design) }
@@ -67,7 +68,7 @@ describe('the build guide of a cabinet', () => {
   })
 
   it('finishes a glued cabinet once assembled, and one that comes apart piece by piece before its final assembly', () => {
-    const [, plan] = cabinetModule.benchVariants().find(([name]) => name === 'librero')!
+    const [, plan] = benchCabinets().find(([name]) => name === 'librero')!
     const phasesOf = (assembly: CabinetPlan['assembly']) => {
       const asked = { ...plan, assembly }
       return cabinetPhases(asked, buildCabinet(asked, testCatalog).design)

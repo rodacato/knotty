@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { z } from 'zod'
-import { plain } from '../../../src/application/bench/hard/text'
-import { assertCandidateSafe, type BaseKind, type CandidateQuestion, type EvaluatorKey, type HardCase, type NumericExpectation, type SupportDecision } from '../../../src/application/bench/hard/types'
+import { plain } from '../../../bench/hard/text'
+import { assertCandidateSafe, type BaseKind, type CandidateQuestion, type EvaluatorKey, type HardCase, type NumericExpectation, type SupportDecision } from '../../../bench/hard/types'
 import { sha256 } from '../shared/hashing'
 
 // Turns the private evaluation files into the suite's two sides, at run time. The files are never tracked and nothing read here is kept beyond the process.

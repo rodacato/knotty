@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { PlanMode } from '../../../src/application/bench/plan'
+import type { PlanMode } from '../../../bench/plan'
 import { loadBaseline } from '../bench/baselineFile'
 import { catalog, preflight, provider, reportExit, setting } from '../shared/live'
 import { resultsDir } from '../shared/paths'

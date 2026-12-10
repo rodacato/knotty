@@ -1,5 +1,5 @@
-import type { Classification } from '../../../src/application/bench/manifest'
-import { caseLine, problemsOf, type ReportRow } from '../../../src/application/bench/report'
+import type { Classification } from '../../../bench/manifest'
+import { caseLine, problemsOf, type ReportRow } from '../../../bench/report'
 import type { AttemptInfo } from '../shared/store'
 
 // What a finished run prints and how it exits. Pure: the orchestrator hands over what happened.

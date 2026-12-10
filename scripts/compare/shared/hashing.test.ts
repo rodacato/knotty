@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { BENCH_CASES } from '../../../src/application/bench/cases'
-import { assertNoSecrets } from '../../../src/application/bench/manifest'
+import { BENCH_CASES } from '../../../bench/cases'
+import { assertNoSecrets } from '../../../bench/manifest'
 import { gitIdentity, hashCases, hashCatalog, hashFiles, hashPrompts, hashSchemas, sha256 } from './hashing'
 
 const dirs: string[] = []

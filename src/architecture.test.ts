@@ -15,8 +15,7 @@ function files(dir: string): string[] {
 }
 
 function imports(path: string) {
-  const code = readFileSync(path, 'utf8')
-  return [...code.matchAll(/(?:import|export)[^'"]*?from\s+['"]([^'"]+)['"]/g)].map((m) => m[1])
+  return scanCode(readFileSync(path, 'utf8')).imports
 }
 
 const layer = (path: string) => relative(SRC, path).split('/')[0]
@@ -32,19 +31,29 @@ const ALLOWED: Record<string, { layers: string[]; packages: RegExp }> = {
 
 const REGEX_PREV_KEYWORDS = new Set(['return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete', 'yield', 'await', 'new', 'else', 'do'])
 const REGEX_PREV_PUNCT = new Set(['', '(', '[', '{', ',', ';', ':', '=', '!', '?', '&', '|', '+', '-', '*', '%', '^', '~', '<', '>'])
+const IMPORT_EXPORT_END = new Set([';', '=', '<', '>', ')', 'function', 'class', 'const', 'let', 'var', 'interface', 'enum', 'return'])
 
-/** Strips comments, quoted strings, regex literals, and static template-literal text while preserving `${...}` expressions. */
-function stripNonCode(code: string): string {
+/** Scans code in one pass: strips comments, strings, regexes, and static template text (preserving `${...}`), and extracts static, re-export, side-effect, and dynamic import specifiers. */
+function scanCode(code: string): { stripped: string; imports: string[] } {
   let out = ''
   let i = 0
   let lastToken = ''
+  let prevToken = ''
+  let prevPrevToken = ''
+  let inImportExport = false
+  const foundImports: string[] = []
   const templateBraces: number[] = []
+  const pushToken = (tok: string) => {
+    prevPrevToken = prevToken
+    prevToken = lastToken
+    lastToken = tok
+  }
   const skipTemplateChunk = () => {
     out += ' '
     while (i < code.length) {
       if (code[i] === '\\') { i += 2; continue }
-      if (code[i] === '`') { i++; lastToken = '`'; return }
-      if (code[i] === '$' && code[i + 1] === '{') { i += 2; templateBraces.push(0); lastToken = '{'; return }
+      if (code[i] === '`') { i++; pushToken('`'); return }
+      if (code[i] === '$' && code[i + 1] === '{') { i += 2; templateBraces.push(0); pushToken('{'); return }
       i++
     }
   }
@@ -61,11 +70,21 @@ function stripNonCode(code: string): string {
       i += 2
       out += ' '
     } else if (ch === "'" || ch === '"') {
+      const start = i + 1
       i++
       while (i < code.length && code[i] !== ch) i += code[i] === '\\' ? 2 : 1
+      const value = code.slice(start, i)
       i++
+      if (
+        (inImportExport && lastToken === 'from' && prevToken !== '.') ||
+        (lastToken === 'import' && prevToken !== '.') ||
+        (lastToken === '(' && prevToken === 'import' && prevPrevToken !== '.')
+      ) {
+        foundImports.push(value)
+        inImportExport = false
+      }
       out += ' '
-      lastToken = ch
+      pushToken(ch)
     } else if (ch === '`') {
       i++
       skipTemplateChunk()
@@ -80,14 +99,14 @@ function stripNonCode(code: string): string {
       }
       if (code[i] === '/') i++
       out += ' '
-      lastToken = '/'
+      pushToken('/')
     } else if (ch === '}' && templateBraces.length > 0 && templateBraces[templateBraces.length - 1] === 0) {
       templateBraces.pop()
       i++
       skipTemplateChunk()
     } else if ((ch === '+' && next === '+') || (ch === '-' && next === '-')) {
       out += ch + next
-      lastToken = ch + next
+      pushToken(ch + next)
       i += 2
     } else {
       if (ch === '{' && templateBraces.length > 0) templateBraces[templateBraces.length - 1]++
@@ -96,17 +115,24 @@ function stripNonCode(code: string): string {
         const start = i
         while (i < code.length && /[A-Za-z0-9_$]/.test(code[i])) i++
         const word = code.slice(start, i)
+        if ((word === 'import' || word === 'export') && lastToken !== '.') inImportExport = true
+        else if (IMPORT_EXPORT_END.has(word) || (word === 'default' && lastToken === 'export')) inImportExport = false
         out += word
-        lastToken = word
+        pushToken(word)
       } else {
         out += ch
-        if (!/\s/.test(ch)) lastToken = ch
+        if (!/\s/.test(ch)) {
+          if (IMPORT_EXPORT_END.has(ch)) inImportExport = false
+          pushToken(ch)
+        }
         i++
       }
     }
   }
-  return out
+  return { stripped: out, imports: foundImports }
 }
+
+const stripNonCode = (code: string) => scanCode(code).stripped
 
 const BROWSER_GLOBAL = /\b(window|document|localStorage|fetch|globalThis)\b/
 
@@ -182,8 +208,53 @@ describe('architecture', () => {
     expect(BROWSER_GLOBAL.test(stripNonCode('const n = a / b / window.devicePixelRatio'))).toBe(true)
   })
 
+  it('import scanner captures static, re-export, side-effect, and dynamic imports while ignoring comments and literals', () => {
+    const sample = [
+      "import { a } from './static'",
+      "import type { T } from './types'",
+      "export { default as B } from './reexport'",
+      "export * from './all'",
+      "import './side-effect'",
+      "const dyn = () => import('./dynamic')",
+      "const chunk = import(/* chunk */ './commented-arg')",
+      'const interp = `${await import(\'./in-template-expr\')}`',
+      "// import './line-comment'",
+      "/* export * from './block-comment'; import('./block-dyn') */",
+      'const str = "import \'./in-string\'"',
+      "const tpl = `import('./in-template-text')`",
+      "const re = /import 'in-regex'/",
+      "const method = obj.import('./not-dynamic')",
+      "export default function View() { return 'from \"not-an-import\"' }",
+    ].join('\n')
+    expect(scanCode(sample).imports).toEqual([
+      './static',
+      './types',
+      './reexport',
+      './all',
+      './side-effect',
+      './dynamic',
+      './commented-arg',
+      './in-template-expr',
+    ])
+  })
+
   it('composition.ts does not import the UI store', () => {
     const violations = imports(join(SRC, 'composition.ts')).filter((target) => target.startsWith('.') && /^ui\/store(\/|$)/.test(relative(SRC, join(SRC, target))))
+    expect(violations).toEqual([])
+  })
+
+  it('src/ does not import from bench/ or scripts/', () => {
+    const violations: string[] = []
+    for (const file of files(SRC)) {
+      for (const target of imports(file)) {
+        if (target.startsWith('.')) {
+          const rel = relative(SRC, join(file, '..', target)).replaceAll('\\', '/')
+          if (/^\.\.\/(bench|scripts)(\/|$)/.test(rel)) violations.push(`${relative(SRC, file)} → ${target}`)
+        } else if (/^(bench|scripts)(\/|$)/.test(target)) {
+          violations.push(`${relative(SRC, file)} → ${target}`)
+        }
+      }
+    }
     expect(violations).toEqual([])
   })
 })

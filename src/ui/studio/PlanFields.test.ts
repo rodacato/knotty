@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import { valueFields, type FieldSpec } from '../../domain/furniture/modules/fields'
 import type { FurnitureModule } from '../../domain/furniture/modules/module'
+import { benchVariantsOf } from '../../../bench/variants'
 import { MODULES, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { ServicesContext, type Services } from '../services'
 import { CABINET_LABELS } from '../../domain/furniture/modules/cabinet'
@@ -34,7 +35,7 @@ describe('PlanFields and the part of a field', () => {
     for (const kind of ['cabinet', 'bed', 'table'] as const) {
       const module = MODULES[kind] as unknown as FurnitureModule<FurniturePlan>
       const bare = { ...module, fields: withoutPart(module.fields) }
-      const plans = module.benchVariants().map(([, plan]) => plan as FurniturePlan)
+      const plans = benchVariantsOf(kind).map(([, plan]) => plan as FurniturePlan)
       const onLegs = plans.filter((p) => (p.kind === 'cabinet' ? p.base === 'legs' : p.kind === 'bed' ? p.legs === 'legs' : p.kind === 'table' && p.legs === 'legs'))
       expect(onLegs.length).toBeGreaterThan(0)
       for (const plan of plans) expect(render(module, plan)).toBe(render(bare, plan))

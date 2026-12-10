@@ -9,7 +9,8 @@ import { exampleWallCabinet } from '../../furniture/fixtures/wallCabinet'
 import { exampleNightstand } from '../../furniture/fixtures/nightstand'
 import { testCatalog } from '../../furniture/fixtures/catalog.test-util'
 import { exampleBookcase } from '../../furniture/fixtures/bookcase'
-import { buildPlan, FurniturePlan, MODULES } from '../../furniture/modules/plan'
+import { benchCabinets } from '../../../../bench/variants'
+import { buildPlan, FurniturePlan } from '../../furniture/modules/plan'
 import { applyOperations } from '../operations/apply'
 import { fixForAlternative, fixesFor, fixesForNotice } from './fixes'
 
@@ -30,7 +31,7 @@ describe('fixesFor', () => {
   })
 
   it('legs too far apart get a support in the middle, under the bottom and between the aprons', () => {
-    const sideboard = buildPlan(MODULES.cabinet.benchVariants().find(([name]) => name === 'aparador con patas')![1], testCatalog).design
+    const sideboard = buildPlan(benchCabinets().find(([name]) => name === 'aparador con patas')![1], testCatalog).design
     const drop = (id: string) => /^leg-(middle|rail)-/.test(id)
     const apart = { ...sideboard, pieces: sideboard.pieces.filter((p) => !drop(p.id)), joints: sideboard.joints.filter((u) => !drop(u.a) && !drop(u.b)) }
     const legs = findings(apart).find((h) => h.check === 'base.legs')!
@@ -141,7 +142,7 @@ describe('a support under a floor on a kick', () => {
 })
 
 describe('fixes for hardware and drawers', () => {
-  const variants = new Map(MODULES.cabinet.benchVariants())
+  const variants = new Map(benchCabinets())
   const built = (name: string) => buildPlan(variants.get(name)!, testCatalog).design
   const roleOf = (hardwareId: string) => testCatalog.hardware.find((h) => h.id === hardwareId)?.role
   /** The design with one piece of hardware of a role swapped for another, in the first joint that carries one. */

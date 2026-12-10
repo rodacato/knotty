@@ -1,4 +1,4 @@
-import type { JobDetail, LevelInput } from '../../../src/application/bench/concurrency'
+import type { JobDetail, LevelInput } from '../../../bench/concurrency'
 import { createRunStore, type StoredJob } from '../shared/store'
 import { runCompare, type CompareOptions } from './run'
 

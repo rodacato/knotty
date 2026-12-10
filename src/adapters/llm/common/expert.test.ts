@@ -4,7 +4,8 @@ import { testCatalog } from '../../../domain/furniture/fixtures/catalog.test-uti
 import { exampleBookcase } from '../../../domain/furniture/fixtures/bookcase'
 import { answerWith, expertPlans, PlanAdjustment, planAdjustmentFor, AdjustmentResponse, ReviewResponse, InvalidResponse, PlanResponse, ReconstructionResponse } from '../../../ports/LLMProvider'
 import { DEFAULT_CONSTRUCTION } from '../../../domain/furniture/modules/cabinet'
-import { FURNITURE_KINDS, MODULES } from '../../../domain/furniture/modules/plan'
+import { benchBeds, benchTables } from '../../../../bench/variants'
+import { FURNITURE_KINDS } from '../../../domain/furniture/modules/plan'
 import { PhotoReading } from '../../../domain/furniture/reading/reading'
 import { strictSchema } from './jsonSchema'
 import { createExpert, type Content, type Transport } from './expert'
@@ -32,7 +33,7 @@ describe('strictSchema', () => {
 })
 
 describe('plan adjustment actions', () => {
-  const plan = MODULES.table.benchVariants()[0][1]
+  const plan = benchTables()[0][1]
   const answer = { explanation: 'Respuesta.', summary: 'Responder', action: 'answer', table: null, questions: [], suggestions: [], requirements: { add: [], remove: [] }, decisions: [] }
 
   it.each([
@@ -49,7 +50,7 @@ describe('plan adjustment actions', () => {
 
   it('accepts one complete plan and rejects multiple module plans', () => {
     expect(planAdjustmentFor('table').safeParse({ ...answer, action: 'plan', table: plan }).success).toBe(true)
-    expect(PlanAdjustment.safeParse({ ...answer, ...answerWith(plan), action: 'plan', bed: MODULES.bed.benchVariants()[0][1] }).success).toBe(false)
+    expect(PlanAdjustment.safeParse({ ...answer, ...answerWith(plan), action: 'plan', bed: benchBeds()[0][1] }).success).toBe(false)
   })
 })
 
@@ -183,7 +184,7 @@ describe('createExpert', () => {
   })
 
   it('adjusting a plan asks only for its own module, and the answer reads with every other module null', async () => {
-    const bed = MODULES.bed.benchVariants()[0][1]
+    const bed = benchBeds()[0][1]
     const { expert, calls } = fake({ explanation: 'x', summary: 'Subir la base', action: 'plan', bed: { ...bed, height: 450 }, questions: [], suggestions: [], requirements: { add: [], remove: [] }, decisions: [] })
     const r = await expert.adjustPlan!({ context: '', request: 'Súbela a 45 cm', plan: bed, catalog: testCatalog, correction: null }, new AbortController().signal)
     expect(Object.keys(calls[0].schema.properties as object)).toEqual(['explanation', 'summary', 'action', 'bed', 'questions', 'suggestions', 'requirements', 'decisions'])
@@ -194,7 +195,7 @@ describe('createExpert', () => {
   })
 
   it('the real expert adapter rejects a plan hidden inside an answer', async () => {
-    const plan = MODULES.table.benchVariants()[0][1]
+    const plan = benchTables()[0][1]
     const { expert } = fake({ explanation: 'Listo, lo cambié.', summary: 'Cambiar', action: 'answer', table: plan, questions: [], suggestions: [], requirements: { add: [], remove: [] }, decisions: [] })
     await expect(expert.adjustPlan!({ context: '', request: 'Revisa la distribución', plan, catalog: testCatalog, correction: null }, new AbortController().signal)).rejects.toBeInstanceOf(InvalidResponse)
   })

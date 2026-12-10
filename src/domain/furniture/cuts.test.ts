@@ -9,7 +9,8 @@ import { slidesOf } from '../materials/catalog'
 import { testCatalog } from './fixtures/catalog.test-util'
 import { exampleDesign, exampleOf } from './examples'
 import { testReferences } from './fixtures/references.test-util'
-import { buildPlan, MODULES, type FurniturePlan } from './modules/plan'
+import { allBenchVariants } from '../../../bench/variants'
+import { buildPlan } from './modules/plan'
 
 // What a person cuts is what the list prints, not the exact geometry: a ficha has to work as printed.
 
@@ -65,7 +66,7 @@ describe('the cuts of the fichas', () => {
 
 describe('the cuts of the module variants', () => {
   const boards = testCatalog.materials.filter((m) => m.use === 'carcass').map((m) => m.id)
-  const variants = Object.values(MODULES).flatMap((module) => (module.benchVariants() as [string, FurniturePlan][]).map(([name, plan]) => [`${module.kind} · ${name}`, plan] as const))
+  const variants = allBenchVariants().map(({ kind, name, plan }) => [`${kind} · ${name}`, plan] as const)
 
   it.each(boards)('every piece of every variant is cut to whole millimetres in %s', (material) => {
     const off = variants.flatMap(([name, plan]) => {
