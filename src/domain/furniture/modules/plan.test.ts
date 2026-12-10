@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { BED_LABELS, BedPlan } from './bed'
-import { CABINET_LABELS, CabinetConstruction, CabinetPlan, PlanCell } from './cabinet'
+import { CABINET_LABELS, CabinetConstruction, CabinetPlan, ExpertCabinetPlan, PlanCell } from './cabinet'
 import { PLAN_MEASURE } from './common'
 import { valueFields, type FieldSpec } from './fields'
-import { buildPlan, describePlanChanges, FurniturePlan, MODULE_OF_KIND, MODULES, moduleOf } from './plan'
+import { buildPlan, describePlanChanges, FurniturePlan, isPlanUnchanged, MODULE_OF_KIND, MODULES, moduleOf, settlePlan } from './plan'
 import { TABLE_LABELS, TablePlan } from './table'
 
 describe('the furniture registry', () => {
@@ -58,6 +58,42 @@ describe('the furniture registry', () => {
     expect(MODULES.bed.resize(bed, 'x', 2000)).toMatchObject({ ok: false, message: expect.stringContaining('colchón') })
     expect(MODULES.bed.resize({ ...bed, headboard: { ...bed.headboard, style: 'none' } }, 'y', 350)).toMatchObject({ ok: true, plan: { height: 350 } })
     expect(MODULES.bed.resize({ ...bed, headboard: { ...bed.headboard, style: 'plain' } }, 'y', 1200)).toMatchObject({ ok: true, plan: { headboard: { height: 1200 } } })
+  })
+
+  it('settlePlan delegates to module.settle when defined and returns the same plan otherwise', () => {
+    const [[, table]] = MODULES.table.benchVariants()
+    const legacyDesk: TablePlan = { ...table, use: 'desk', shelf: true, stretcher: 'h' }
+    expect(settlePlan(legacyDesk)).toMatchObject({ use: 'desk', shelf: false, stretcher: 'ends' })
+
+    const [[, cabinet]] = MODULES.cabinet.benchVariants()
+    const [[, bed]] = MODULES.bed.benchVariants()
+    expect(settlePlan(cabinet)).toBe(cabinet)
+    expect(settlePlan(bed)).toBe(bed)
+  })
+
+  it('isPlanUnchanged delegates to module.isUnchanged and returns false across kinds or when absent', () => {
+    const [[, table]] = MODULES.table.benchVariants()
+    const [[, cabinet]] = MODULES.cabinet.benchVariants()
+    expect(isPlanUnchanged(table, { ...table })).toBe(true)
+    expect(isPlanUnchanged(table, { ...table, legs: 'panel', legStyle: 'tapered' })).toBe(true)
+    expect(isPlanUnchanged(table, { ...table, dimensions: { ...table.dimensions, width: table.dimensions.width + 100 } })).toBe(false)
+    expect(isPlanUnchanged(table, cabinet)).toBe(false)
+    expect(isPlanUnchanged(cabinet, { ...cabinet })).toBe(false)
+  })
+
+  it('forKind adapts a plan only when its module supports the target kind', () => {
+    const [[, table]] = MODULES.table.benchVariants()
+    expect(MODULES.table.forKind?.(table, 'desk')).toMatchObject({ use: 'desk' })
+    expect(MODULES.table.forKind?.(table, 'bench')).toMatchObject({ use: 'seat', name: 'Banca' })
+    expect(MODULES.table.forKind?.(table, 'bookcase')).toBeNull()
+    expect(MODULES.cabinet.forKind).toBeUndefined()
+  })
+
+  it('exposes expert schema and parts-count opt-in through module metadata', () => {
+    expect(MODULES.cabinet.expert.schema).toBe(ExpertCabinetPlan)
+    expect(MODULES.cabinet.expert.checkPartsCount).toBe(true)
+    expect(MODULES.table.expert.schema).toBeUndefined()
+    expect(MODULES.table.expert.checkPartsCount).toBeUndefined()
   })
 })
 

@@ -113,6 +113,7 @@ const TOP_ROUND = 40
 
 /** What each use is, for the checks by kind of furniture: the design says it, so renaming it does not change them. */
 export const TABLE_KIND: Record<TablePlan['use'], DesignKind> = { dining: 'diningTable', coffee: 'coffeeTable', side: 'sideTable', desk: 'desk', standing: 'workbench', seat: 'bench' }
+const TABLE_USE = Object.fromEntries(Object.entries(TABLE_KIND).map(([use, kind]) => [kind, use])) as Partial<Record<DesignKind, TablePlan['use']>>
 
 const LOAD: Record<TablePlan['use'], Piece['load']> = { dining: 'medium', coffee: 'light', side: 'light', desk: 'medium', standing: 'heavy', seat: 'heavy' }
 
@@ -621,6 +622,12 @@ export const tableModule: FurnitureModule<TablePlan> = {
   phases: tablePhases,
   builtAsAsked: (plan, design) => drawersShort(design, plan.use === 'desk' && plan.pedestal.side !== 'none' ? plan.pedestal.drawers : 0, 'en esa cajonera'),
   describeChanges: describeTableChanges,
+  settle: settleTable,
+  forKind: (plan, kind) => {
+    const use = TABLE_USE[kind]
+    return use ? tableForUse(plan, use) : null
+  },
+  isUnchanged: (before, after) => describeTableChanges(before, after).length === 0,
   resize: (plan, axis, value) => ({ ok: true, plan: { ...plan, dimensions: { ...plan.dimensions, [DIMENSION_OF_AXIS[axis]]: value } } }),
   withMeasures: (plan, { width, height, depth }) => ({ ...plan, dimensions: { width, height, depth } }),
   summary: (_, dimensions) => measuresSummary(dimensions),

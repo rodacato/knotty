@@ -1,8 +1,7 @@
 import type { Design } from '../design/schema'
 import type { DesignKind, KindSource } from '../design/kind'
 import { kindFromWords } from '../checks/typology/typology'
-import { MODULE_OF_KIND, type FurniturePlan } from './modules/plan'
-import { TABLE_KIND, tableForUse, type TablePlan } from './modules/table'
+import { MODULE_OF_KIND, moduleOf, type FurniturePlan } from './modules/plan'
 
 // What the furniture is and who said so. Everything that depends on the kind (the prompts, the checks by use) reads it from here, not from how the design came to be.
 
@@ -57,8 +56,8 @@ export function startingKind(sources: { person: DesignKind | null; built: KnownK
 export function kindChange(design: Design, plan: FurniturePlan | null, kind: DesignKind): 'same' | 'in-place' | 'redo' {
   if (design.kind === kind && design.kindSource === 'person') return 'same'
   if (!plan) return 'in-place'
-  // A bench has no module of its own, and a table's plan can still say it: its use for sitting.
-  return MODULE_OF_KIND[kind] === plan.kind || (plan.kind === 'table' && !!TABLE_USE[kind]) ? 'in-place' : 'redo'
+  // A kind without its own module may still be handled in place by the current plan's module (e.g. a table as a bench).
+  return MODULE_OF_KIND[kind] === plan.kind || moduleOf(plan).forKind?.(plan, kind) != null ? 'in-place' : 'redo'
 }
 
 /** A plan the person changed by hand that changes the kind (a table's use) is their choice. */
@@ -67,10 +66,5 @@ export const byPerson = (before: Design, after: Design): Design => (after.kind &
 /** The expert's plan keeps the kind the person chose: it may not turn their desk into a dining table. */
 export const keepPersonKind = (plan: FurniturePlan, design: Design): FurniturePlan => (design.kindSource === 'person' && design.kind ? planForKind(plan, design.kind) : plan)
 
-const TABLE_USE = Object.fromEntries(Object.entries(TABLE_KIND).map(([use, kind]) => [kind, use])) as Partial<Record<DesignKind, TablePlan['use']>>
-
-/** The plan saying the same as the kind: a table's use is its kind, so choosing «escritorio» makes it a desk, as its «Uso» does. Other plans do not say their use. */
-export function planForKind(plan: FurniturePlan, kind: DesignKind): FurniturePlan {
-  const use = TABLE_USE[kind]
-  return plan.kind === 'table' && use ? tableForUse(plan, use) : plan
-}
+/** The plan adapted to the given kind when its module supports it; otherwise the same plan. */
+export const planForKind = (plan: FurniturePlan, kind: DesignKind): FurniturePlan => moduleOf(plan).forKind?.(plan, kind) ?? plan
