@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ASSUMPTIONS, ASSUMPTION_SOURCES } from './assumptions'
@@ -14,6 +14,8 @@ import { ROOT, sourceProblem } from './sources.test-util'
 
 // Every threshold the checks and the modules use says where it comes from: a row of docs/carpinteria, or why there is none.
 
+const TABLE_DIR = 'src/domain/furniture/modules/table'
+
 /** Each file with loose thresholds, and its sources by constant name. */
 const FILES: Record<string, Record<string, string>> = {
   'src/domain/design/validation/geometry.ts': GEOMETRY_SOURCES,
@@ -21,11 +23,11 @@ const FILES: Record<string, Record<string, string>> = {
   'src/domain/furniture/modules/common.ts': MODULE_SOURCES,
   'src/domain/furniture/modules/table/schema.ts': TABLE_SOURCES,
   // Table's thresholds live in schema.ts with TABLE_SOURCES; the rest of the folder must not add untracked numeric constants.
-  'src/domain/furniture/modules/table/build.ts': {},
-  'src/domain/furniture/modules/table/describe.ts': {},
-  'src/domain/furniture/modules/table/fields.ts': {},
-  'src/domain/furniture/modules/table/parts.ts': {},
-  'src/domain/furniture/modules/table/index.ts': {},
+  ...Object.fromEntries(
+    readdirSync(join(ROOT, TABLE_DIR))
+      .filter((f) => f.endsWith('.ts') && f !== 'schema.ts' && !/\.test(-util)?\.ts$/.test(f))
+      .map((f) => [`${TABLE_DIR}/${f}`, {}]),
+  ),
   'src/domain/furniture/modules/assembly.ts': ASSEMBLY_SOURCES,
   'src/domain/materials/catalog.ts': SLIDE_SOURCES,
   'src/domain/design/doors.ts': DOOR_SOURCES,
