@@ -8,6 +8,10 @@ updates:
     # A week of cooldown gives a compromised release time to be caught; security updates skip it.
     cooldown:
       default-days: 7
+    # CodeQL fails unless init and analyze run the same version, so they must move together.
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action*"]
 
   - package-ecosystem: npm
     directory: "/"
