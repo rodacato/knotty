@@ -7,7 +7,7 @@ import { Operation } from '../domain/editing/operations/schema'
 import { Requirement } from '../domain/checks/requirements/requirements'
 import { Question } from '../domain/session/state'
 import type { DesignError } from '../domain/design/validation/errors'
-import { CabinetPlan, ExpertColumns } from '../domain/furniture/modules/cabinet'
+import type { FurnitureModule } from '../domain/furniture/modules/module'
 import { FURNITURE_KINDS, MODULES, type FurnitureKind, type FurniturePlan, type PlanOf } from '../domain/furniture/modules/plan'
 import type { PhotoReading, View } from '../domain/furniture/reading/reading'
 import type { KnowledgeSelection } from '../domain/furniture/knowledge/select'
@@ -55,13 +55,11 @@ export interface ReviewRequest {
   knowledge?: KnowledgeSelection | null
 }
 
-/** The expert names the kind by the field it fills, so its cabinet has no `kind` (every other plan carries its own): what it sees stays as it was. */
-const ExpertCabinetPlan = CabinetPlan.omit({ kind: true }).extend({ columns: ExpertColumns })
-type ExpertPlan<K extends FurnitureKind> = K extends 'cabinet' ? z.infer<typeof ExpertCabinetPlan> : PlanOf<K>
+type ExpertPlan<K extends FurnitureKind> = (typeof MODULES)[K] extends FurnitureModule<PlanOf<K>, infer E> ? E : PlanOf<K>
 export type ExpertPlans = { [K in FurnitureKind]: ExpertPlan<K> | null }
 
 const planField = <K extends FurnitureKind>(kind: K, describe: (what: string) => string) =>
-  (kind === 'cabinet' ? ExpertCabinetPlan : MODULES[kind].schema).nullable().describe(describe(MODULES[kind].expert.what)) as unknown as z.ZodNullable<z.ZodType<ExpertPlan<K>>>
+  (MODULES[kind].expert.schema ?? MODULES[kind].schema).nullable().describe(describe(MODULES[kind].expert.what)) as unknown as z.ZodNullable<z.ZodType<ExpertPlan<K>>>
 
 /** One nullable field per module, named by its kind and in the order of MODULES: a new module shows up in the expert's schema by itself. */
 const planFields = (describe: (what: string) => string) =>

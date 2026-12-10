@@ -143,8 +143,8 @@ export function createReconstruct(kit: Kit) {
         trace.push(traceEntry('plan', answered, started, plan, 'invalid', traceErrors([error('E_PARTS', missing)]), repairs))
         return null
       }
-      // Only a cabinet: its grid is where a count gets misread (two door openings of two leaves are four doors).
-      const off = furniture.kind === 'cabinet' ? partsMismatch(asked, design) : []
+      // Only modules that opt in (e.g. a cabinet grid where door leaves and openings can be misread).
+      const off = moduleOf(furniture).expert.checkPartsCount ? partsMismatch(asked, design) : []
       trace.push(traceEntry('plan', answered, started, plan, off.length ? 'invalid' : 'ok', off.length ? traceErrors([partsError(off)]) : [], repairs, moduleOf(furniture).traceLabel(furniture)))
       const { explanation, questions, requirements, suggestions } = plan.value
       const r: ReconstructionResponse = { explanation: [explanation, ...notes].join('\n\n'), design, questions, requirements, suggestions }

@@ -6,7 +6,7 @@ import { BedPlan, bedModule } from './bed'
 import { CabinetPlan, cabinetModule } from './cabinet'
 import type { FurnitureModule } from './module'
 import { ShoeRackPlan, shoeRackModule } from './shoeRack'
-import { TablePlan, tableModule, settleTable } from './table'
+import { TablePlan, tableModule } from './table'
 
 // The ficha of any piece of furniture Knotty builds by itself, and the module that knows each kind.
 
@@ -15,8 +15,11 @@ export type FurniturePlan = z.infer<typeof PlanByKind>
 export type FurnitureKind = FurniturePlan['kind']
 export type PlanOf<K extends FurnitureKind> = Extract<FurniturePlan, { kind: K }>
 
+const RAW_MODULES = { bed: bedModule, table: tableModule, shoeRack: shoeRackModule, cabinet: cabinetModule } satisfies Record<FurnitureKind, unknown>
+type ExpertOf<K extends FurnitureKind> = (typeof RAW_MODULES)[K] extends FurnitureModule<PlanOf<K>, infer E> ? E : PlanOf<K>
+
 /** One module per kind, in the order the bench shows them; the type fails to compile if a kind has none. */
-export const MODULES: { [K in FurnitureKind]: FurnitureModule<PlanOf<K>> } = { bed: bedModule, table: tableModule, shoeRack: shoeRackModule, cabinet: cabinetModule }
+export const MODULES: { [K in FurnitureKind]: FurnitureModule<PlanOf<K>, ExpertOf<K>> } = RAW_MODULES
 
 /** A plan of any kind, holding the rules its module sets between its fields. */
 export const FurniturePlan = PlanByKind.superRefine((plan, ctx) => {
@@ -24,7 +27,7 @@ export const FurniturePlan = PlanByKind.superRefine((plan, ctx) => {
 })
 
 /** A saved plan as what was built from it, for the ones saved before a module set rules between its fields; the same plan when nothing needs settling. */
-export const settlePlan = (plan: FurniturePlan): FurniturePlan => (plan.kind === 'table' ? settleTable(plan) : plan)
+export const settlePlan = (plan: FurniturePlan): FurniturePlan => moduleOf(plan).settle?.(plan) ?? plan
 
 /** The module that builds each kind of furniture; null when Knotty has no ficha for it and the expert designs it piece by piece. */
 export const MODULE_OF_KIND: Record<DesignKind, FurnitureKind | null> = {
@@ -40,7 +43,7 @@ export const MODULE_OF_KIND: Record<DesignKind, FurnitureKind | null> = {
 export const FURNITURE_KINDS = Object.keys(MODULES) as FurnitureKind[]
 
 /** The module of a plan: the lookup by its kind always gives the module of that same plan, which the type system cannot follow. */
-export const moduleOf = <P extends FurniturePlan>(plan: P) => MODULES[plan.kind] as unknown as FurnitureModule<P>
+export const moduleOf = <P extends FurniturePlan>(plan: P) => MODULES[plan.kind] as unknown as FurnitureModule<P, ExpertOf<P['kind']>>
 
 export const buildPlan = (plan: FurniturePlan, catalog: Catalog) => moduleOf(plan).build(plan, catalog)
 
@@ -57,4 +60,10 @@ export const moduleLabels = (last: 'y' | 'o' = 'o') => joined(Object.values(MODU
 export function describePlanChanges(before: FurniturePlan, after: FurniturePlan): string[] {
   if (before.kind !== after.kind) return [`ahora es ${MODULES[after.kind].label}`]
   return moduleOf(before).describeChanges(before, after)
+}
+
+/** Whether two plans represent no effective change for their module; false when kinds differ or the module does not report unchanged plans. */
+export function isPlanUnchanged(before: FurniturePlan, after: FurniturePlan): boolean {
+  if (before.kind !== after.kind) return false
+  return moduleOf(before).isUnchanged?.(before, after) ?? false
 }

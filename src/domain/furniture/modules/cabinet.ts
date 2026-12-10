@@ -151,6 +151,10 @@ export const CabinetPlan = z.object({
 })
 export type CabinetPlan = z.infer<typeof CabinetPlan>
 
+/** The expert names the kind by the field it fills, so its cabinet has no `kind` and uses `ExpertColumns` (without `void`, `chest`, split cells or per-cell overrides). */
+export const ExpertCabinetPlan = CabinetPlan.omit({ kind: true }).extend({ columns: ExpertColumns })
+export type ExpertCabinetPlan = z.infer<typeof ExpertCabinetPlan>
+
 /** How high the kick stands and how far back from the front it sits. */
 export const kickOf = (plan: Pick<CabinetPlan, 'kick'>) => (plan.kick === 'kitchen' ? KITCHEN_KICK : { height: KICK_HEIGHT.cabinet, setback: KICK_SETBACK })
 
@@ -1338,7 +1342,7 @@ export const CABINET_PARTS: Parts<CabinetPlan> = {
   },
 }
 
-export const cabinetModule: FurnitureModule<CabinetPlan> = {
+export const cabinetModule: FurnitureModule<CabinetPlan, ExpertCabinetPlan> = {
   kind: 'cabinet',
   schema: CabinetPlan,
   rules: [
@@ -1358,7 +1362,7 @@ export const cabinetModule: FurnitureModule<CabinetPlan> = {
     { holds: cablesFit, message: CABLES_MISPLACED, path: ['columns'] },
   ],
   label: 'un gabinete',
-  expert: { what: 'a cabinet (a box with columns and openings)' },
+  expert: { what: 'a cabinet (a box with columns and openings)', schema: ExpertCabinetPlan, checkPartsCount: true },
   build: buildCabinet,
   builtAsAsked: cabinetBuiltAsAsked,
   phases: cabinetPhases,

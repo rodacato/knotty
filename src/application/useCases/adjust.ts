@@ -9,7 +9,7 @@ import { updateDecisions, type Decision, type Origin } from '../../domain/sessio
 import type { Catalog } from '../../domain/materials/catalog'
 import { answerQuestion } from '../../domain/furniture/intent/answers'
 import { parseIntent } from '../../domain/furniture/intent/intent'
-import { describePlanChanges, FurniturePlan } from '../../domain/furniture/modules/plan'
+import { describePlanChanges, FurniturePlan, isPlanUnchanged } from '../../domain/furniture/modules/plan'
 import { rebuildFromPlan } from '../../domain/furniture/modules/rebuild'
 import type { Operation } from '../../domain/editing/operations/schema'
 import type { Repair } from '../../domain/editing/repair/repair'
@@ -242,7 +242,7 @@ export function createAdjust(kit: Kit) {
       }
       const next = parsedPlan.data
       const previous = FurniturePlan.safeParse(plan)
-      const unchanged = next.kind === 'table' && previous.success && describePlanChanges(previous.data, next).length === 0
+      const unchanged = previous.success && isPlanUnchanged(previous.data, next)
       if (unchanged && !withRequest.proposal && !r.questions.length && !r.requirements.add.length && !r.requirements.remove.length && !r.decisions.length) {
         trace.push(traceEntry('adjust', attempt, started, response, 'ok', [], [], 'Ficha: sin cambios'))
         return reply(localText.already, { suggestions })
