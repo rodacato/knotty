@@ -3,7 +3,7 @@
 
 import { Design } from '../../domain/design/schema'
 import { migrateDesign, migrateState } from '../../domain/session/migrate'
-import { currentDesign, DesignState } from '../../domain/session/state'
+import { currentDesign, currentVersion, DesignState } from '../../domain/session/state'
 import { LIBRARY_PLACES, type DesignLibrary, type SavedDesign } from '../../ports/DesignLibrary'
 
 export const PLACES = 'places'
@@ -65,6 +65,23 @@ function readSummary(raw: unknown): SavedDesign | null {
   }
 }
 
+function recoverSummary(place: number, rawState: unknown, name: string | undefined, now: () => string): SavedDesign | null {
+  if (rawState === undefined || rawState === null) return null
+  try {
+    const parsed = DesignState.safeParse(migrateState(rawState))
+    if (!parsed.success) return null
+    const version = currentVersion(parsed.data)
+    return {
+      place,
+      name: name || version.design.name,
+      savedAt: version.date || now(),
+      design: version.design,
+    }
+  } catch {
+    return null
+  }
+}
+
 /** What the library needs of the open design: reading it and putting another in its place. */
 export interface OpenDesign {
   state(): DesignState | null
@@ -85,7 +102,13 @@ export async function createIndexedLibrary(db: IDBDatabase, open: OpenDesign, no
   let queue: Promise<unknown> = Promise.resolve()
   const listeners = new Set<() => void>()
   const notify = () => {
-    for (const fn of listeners) fn()
+    for (const fn of listeners) {
+      try {
+        fn()
+      } catch {
+        /* isolate listener error */
+      }
+    }
   }
   const setPlace = (place: number, value: SavedDesign | null) => {
     const next = [...places]
@@ -93,10 +116,31 @@ export async function createIndexedLibrary(db: IDBDatabase, open: OpenDesign, no
     places = next
   }
 
+  const healed: SavedDesign[] = []
   await transact(db, 'readonly', (store) => {
+    const stateStore = store(PLACE_STATES)
     const all = store(PLACES).getAll()
     all.onsuccess = () => {
-      for (const summary of all.result.map(readSummary)) if (summary) initial[summary.place - 1] = summary
+      const rawNames = new Map<number, string>()
+      for (const raw of all.result) {
+        const summary = readSummary(raw)
+        if (summary) {
+          initial[summary.place - 1] = summary
+        } else if (isObject(raw) && typeof raw.place === 'number' && isPlace(raw.place) && typeof raw.name === 'string' && raw.name.trim()) {
+          rawNames.set(raw.place, raw.name)
+        }
+      }
+      for (let place = 1; place <= LIBRARY_PLACES; place++) {
+        if (initial[place - 1] !== null) continue
+        const req = stateStore.get(place)
+        req.onsuccess = () => {
+          const recovered = recoverSummary(place, req.result, rawNames.get(place), now)
+          if (recovered) {
+            initial[place - 1] = recovered
+            healed.push(recovered)
+          }
+        }
+      }
     }
     const pointer = store('meta').get(OPEN_PLACE)
     pointer.onsuccess = () => {
@@ -111,6 +155,14 @@ export async function createIndexedLibrary(db: IDBDatabase, open: OpenDesign, no
     const done = queue.then(work)
     queue = done.catch(() => undefined)
     return done
+  }
+  if (healed.length > 0) {
+    void later(() =>
+      transact(db, 'readwrite', (store) => {
+        const placesStore = store(PLACES)
+        for (const summary of healed) placesStore.put(summary, summary.place)
+      }),
+    ).catch(() => undefined)
   }
   let pointing = false
   /** Only where it points last is written: a page that goes away must not be left with a step in between. */
@@ -185,13 +237,10 @@ export async function createIndexedLibrary(db: IDBDatabase, open: OpenDesign, no
           if (!saved) {
             await transact(db, 'readwrite', (store) => void store('meta').put(current, OPEN_PLACE)).catch(() => undefined)
           }
-          notify()
         } else if (ownsBefore) {
           await transact(db, 'readwrite', (store) => void store('meta').put(current, OPEN_PLACE)).catch(() => undefined)
-          notify()
-        } else {
-          notify()
         }
+        notify()
         return true
       })
     },

@@ -3,7 +3,7 @@ import { designFileName, toDesignFile } from '../domain/session/file'
 import { currentDesign, type DesignState } from '../domain/session/state'
 import type { DesignFileCodec } from '../ports/DesignFileCodec'
 import { redactSecrets, toError } from './errorDetails'
-import { downloadDesign } from './files/download'
+import { downloadDesign, saveAs } from './files/download'
 import { useStore } from './store'
 
 export { redactSecrets, toError }
@@ -56,18 +56,6 @@ export function buildEmergencyDesignJson(state: DesignState, version = appVersio
   return JSON.stringify(toDesignFile(state, version, now))
 }
 
-function triggerPlainJsonDownload(json: string, filename: string): void {
-  const url = URL.createObjectURL(new Blob([json], { type: 'application/octet-stream' }))
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.click()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
 /** Downloads the open design via the normal gzip codec, falling back to plain `.knotty` JSON if needed. */
 export async function exportEmergencyDesign(session: RecoverableSession | null = readRecoverableSession()): Promise<boolean> {
   if (!session) return false
@@ -81,8 +69,8 @@ export async function exportEmergencyDesign(session: RecoverableSession | null =
   }
   try {
     const json = buildEmergencyDesignJson(session.state)
-    const filename = designFileName(currentDesign(session.state).name)
-    triggerPlainJsonDownload(json, filename)
+    const fileName = designFileName(currentDesign(session.state).name)
+    saveAs(json, fileName)
     return true
   } catch {
     return false

@@ -30,6 +30,12 @@ const stripKeys = (c: LLMConfiguration): LLMConfiguration => ({
   ...c,
   connections: Object.fromEntries(PROVIDERS.map((p) => [p, { ...c.connections[p], apiKey: '' }])) as LLMConfiguration['connections'],
 })
+const preserveEmptyKeys = (next: LLMConfiguration, prev: LLMConfiguration): LLMConfiguration => ({
+  ...next,
+  connections: Object.fromEntries(
+    PROVIDERS.map((p) => [p, { ...next.connections[p], apiKey: next.connections[p].apiKey || prev.connections[p].apiKey }]),
+  ) as LLMConfiguration['connections'],
+})
 
 /** How older versions saved it: fields in Spanish, and before that a `recordarEnPestana` flag. */
 interface SavedV1 {
@@ -67,8 +73,13 @@ export function createPreferences(storage: Storage = localStorage, tab: Storage 
   let current = read(storage, tab)
   /** The passphrase of an open vault, only in this tab's memory, to encrypt every change again without asking. */
   let passphrase: string | null = null
-  let generation = 0
-  let forgottenAt = 0
+  let resetCount = 0
+  let queue: Promise<unknown> = Promise.resolve()
+  const later = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = queue.then(work)
+    queue = done.catch(() => undefined)
+    return done
+  }
   if (vault.exists()) current = { ...current, keyStorage: 'encrypted' }
 
   const listeners = new Set<() => void>()
@@ -92,52 +103,62 @@ export function createPreferences(storage: Storage = localStorage, tab: Storage 
       }
     },
     vaultState: state,
-    async save(c, newPassphrase) {
-      let nextPassphrase = passphrase
-      if (c.keyStorage === 'encrypted' && state() === 'none') {
-        if (!newPassphrase || newPassphrase.length < MIN_PASSPHRASE) throw new Error(`La frase necesita al menos ${MIN_PASSPHRASE} caracteres.`)
-        nextPassphrase = newPassphrase
-      }
-      const gen = ++generation
-      if (c.keyStorage !== 'encrypted' && state() === 'open') {
-        vault.forget()
-        nextPassphrase = null
-      }
-      // With the vault locked it is not sealed again: the keys it keeps would be lost.
-      if (c.keyStorage === 'encrypted' && nextPassphrase !== null) {
-        await vault.seal(keyring(c), nextPassphrase)
-        if (generation !== gen) {
-          if (forgottenAt > gen) vault.forget()
-          return
+    save(c, newPassphrase) {
+      const startedReset = resetCount
+      const startedLocked = state() === 'locked'
+      return later(async () => {
+        if (resetCount !== startedReset) return
+        const effective =
+          startedLocked && state() === 'open' && c.keyStorage === 'encrypted'
+            ? preserveEmptyKeys(c, current)
+            : c
+        let nextPassphrase = passphrase
+        if (effective.keyStorage === 'encrypted' && state() === 'none') {
+          if (!newPassphrase || newPassphrase.length < MIN_PASSPHRASE) throw new Error(`La frase necesita al menos ${MIN_PASSPHRASE} caracteres.`)
+          nextPassphrase = newPassphrase
         }
-      }
-      passphrase = nextPassphrase
-      current = c
-      const withoutKeys = stripKeys(c)
-      try {
-        storage.setItem(STORAGE_KEY, JSON.stringify(withoutKeys))
-      } catch {
-        /* no storage (private window): the configuration lasts the session */
-      }
-      try {
-        if (c.keyStorage === 'tab') tab.setItem(TAB_KEY, JSON.stringify(keyring(c)))
-        else removeStored(tab, TAB_KEY, OLDER_TAB_KEY)
-      } catch {
-        /* no session storage: keys stay only in memory */
-      }
-      notify()
+        if (effective.keyStorage !== 'encrypted') {
+          if (state() === 'open') vault.forget()
+          nextPassphrase = null
+        }
+        // With the vault locked it is not sealed again: the keys it keeps would be lost.
+        if (effective.keyStorage === 'encrypted' && nextPassphrase !== null) {
+          await vault.seal(keyring(effective), nextPassphrase)
+          if (resetCount !== startedReset) {
+            vault.forget()
+            return
+          }
+        }
+        passphrase = nextPassphrase
+        current = effective
+        const withoutKeys = stripKeys(effective)
+        try {
+          storage.setItem(STORAGE_KEY, JSON.stringify(withoutKeys))
+        } catch {
+          /* no storage (private window): the configuration lasts the session */
+        }
+        try {
+          if (effective.keyStorage === 'tab') tab.setItem(TAB_KEY, JSON.stringify(keyring(effective)))
+          else removeStored(tab, TAB_KEY, OLDER_TAB_KEY)
+        } catch {
+          /* no session storage: keys stay only in memory */
+        }
+        notify()
+      })
     },
-    async unlock(attempt) {
-      const gen = ++generation
-      const keys = await vault.open(attempt)
-      if (generation !== gen) return
-      passphrase = attempt
-      current = withKeys({ ...current, keyStorage: 'encrypted' }, keys)
-      notify()
+    unlock(attempt) {
+      const startedReset = resetCount
+      return later(async () => {
+        if (resetCount !== startedReset || !vault.exists()) return
+        const keys = await vault.open(attempt)
+        if (resetCount !== startedReset || !vault.exists()) return
+        passphrase = attempt
+        current = withKeys({ ...current, keyStorage: 'encrypted' }, keys)
+        notify()
+      })
     },
     forgetKeys() {
-      const gen = ++generation
-      forgottenAt = gen
+      resetCount += 1
       passphrase = null
       vault.forget()
       try {
