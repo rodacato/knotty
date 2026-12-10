@@ -41,10 +41,10 @@ The line is who reads it: the person who uses Knotty reads Mexican Spanish; whoe
 
 ### 1. Always
 
-The same thing CI runs on every PR; if it passes on your machine, it passes there:
+The fast checks CI runs on every PR (CI also runs `npm run test:e2e` below):
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint && npm run typecheck && npm test && npm run build && node scripts/brand/verify.mjs
 ```
 
 ### 2. In the browser, at no cost
@@ -62,10 +62,10 @@ The main flows also run by themselves in a real browser, with the Simulado exper
 
 ```bash
 npx playwright install chromium   # once
-npm run test:e2e                  # builds the app, serves it and runs e2e/ (about 40 s)
+npm run test:e2e                  # builds the app, serves it and runs e2e/ (~40 s locally)
 ```
 
-They run on demand, not in CI. They check the screen (roles and texts in Spanish), never the 3D canvas, so a text that changes on purpose fails the flow that reads it. A failure leaves a trace in `e2e/results/` (`npx playwright show-trace <trace.zip>`). The helpers in `e2e/helpers.ts` are the steps a person takes; a new flow reuses them.
+`npm run test:e2e` runs on demand locally (~40 s) and automatically in CI on pull requests (under SwiftShader). It verifies both the Spanish UI (roles and texts, so a text changed on purpose fails the flow that reads it) and that the 3D `<canvas>` mounts without falling back to `SceneBoundary`, and fails on unexpected browser `pageerror` or `console.error`. A failure leaves a trace in `e2e/results/` (`npx playwright show-trace <trace.zip>`). The helpers in `e2e/helpers.ts` are the steps a person takes; a new flow reuses them.
 
 ### 3. The bench without an expert (free, seconds)
 
@@ -199,5 +199,5 @@ In Mexican Spanish, clear and brief, as in a workshop. Identifiers that appear i
 - Small, frequent commits, with a message in English that says what changes.
 - Add files by name; never `.env`.
 - The PR says what changes, why and **how you verified it** (which levels above you ran and with what result).
-- CI runs `lint` (oxlint), `typecheck`, `test` and `build`; a PR with red CI is not merged. On merging to `main`, the app is published by itself to GitHub Pages.
+- CI runs `lint` (oxlint), `typecheck`, `test`, `build`, `node scripts/brand/verify.mjs` and `test:e2e`; a PR with red CI is not merged. On merging to `main`, the app is published by itself to GitHub Pages.
 - The **Security** workflow runs on every PR, on `main` and every Monday: CodeQL (code analysis; the findings stay in the Security tab), dependency review (fails if the PR adds a dependency with a high or critical vulnerability) and gitleaks (secrets in the commits). Dependabot proposes npm and actions updates every week, and opens a PR only when there is a vulnerability.
