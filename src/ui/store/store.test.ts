@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSimulated } from '../../adapters/llm/simulated/simulated'
 import { createUseCases } from '../../application/useCases'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
@@ -381,5 +381,40 @@ describe('the plan draft', () => {
     useStore.getState().editPlan(wider(plan, 100))
     useStore.getState().applyPlan(wider(plan, 300))
     expect(draftOf(useStore.getState())).toBeNull()
+  })
+
+  it('caches applied plan notes across repeated editPlan and undoPlanEdit calls until applyPlanDraft creates a new state', () => {
+    const { plan } = openCabinet()
+    const spy = vi.spyOn(useStore.getState().services!.useCases, 'previewPlan')
+    const appliedCalls = (target: CabinetPlan) => spy.mock.calls.filter(([, p]) => JSON.stringify(p) === JSON.stringify(target)).length
+
+    useStore.getState().editPlan(wider(plan, 100))
+    useStore.getState().editPlan(wider(plan, 200))
+    useStore.getState().undoPlanEdit()
+    useStore.getState().editPlan(wider(plan, 150))
+
+    expect(appliedCalls(plan)).toBe(1)
+    expect(spy).toHaveBeenCalledTimes(5)
+
+    expect(useStore.getState().applyPlanDraft().ok).toBe(true)
+    const nextPlan = currentPlan(useStore.getState().state!).plan as CabinetPlan
+    spy.mockClear()
+
+    useStore.getState().editPlan(wider(nextPlan, 50))
+    useStore.getState().editPlan(wider(nextPlan, 100))
+    expect(appliedCalls(nextPlan)).toBe(1)
+    expect(spy).toHaveBeenCalledTimes(3)
+  })
+
+  it('skips computing applied plan notes when the edited draft is invalid', () => {
+    const { plan } = openCabinet()
+    const spy = vi.spyOn(useStore.getState().services!.useCases, 'previewPlan')
+    const invalid: CabinetPlan = { ...plan, dimensions: { ...plan.dimensions, width: 10 } }
+
+    useStore.getState().editPlan(invalid)
+
+    expect(draftOf(useStore.getState())).toMatchObject({ design: null, notes: [] })
+    expect(draftOf(useStore.getState())?.message).toBeTruthy()
+    expect(spy).toHaveBeenCalledTimes(1)
   })
 })

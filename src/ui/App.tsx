@@ -86,13 +86,13 @@ function Screen() {
   return <Home />
 }
 
-export function App({ compose }: { compose: () => Promise<Services> }) {
+export function App({ compose }: { compose: (options: { isSimulatedChosen: () => boolean }) => Promise<Services> }) {
   const [services, setServices] = useState<Services | null>(null)
   const [error, setError] = useState<string | null>(null)
   const start = useStore((s) => s.start)
 
   useEffect(() => {
-    compose()
+    compose({ isSimulatedChosen: () => useStore.getState().simulatedChosen })
       .then((s) => {
         start(s)
         setServices(s)

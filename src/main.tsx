@@ -8,7 +8,7 @@ import { registerPwa } from './pwa'
 
 // Composed once: StrictMode runs the app's start twice, and a second repository would start from what was saved before the first one wrote.
 let services: ReturnType<typeof compose> | null = null
-const composeOnce = () => (services ??= compose())
+const composeOnce = (options?: Parameters<typeof compose>[0]) => (services ??= compose(options))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
