@@ -2,5 +2,14 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "import", "vitest"],
   "categories": { "correctness": "error" },
+  "overrides": [
+    {
+      "files": ["src/domain/**/*.ts"],
+      "excludeFiles": ["src/domain/**/*.test.ts", "src/domain/**/*.test-util.ts"],
+      "rules": {
+        "no-restricted-globals": ["error", "window", "document", "localStorage", "fetch"]
+      }
+    }
+  ],
   "ignorePatterns": ["dist/**", "coverage/**", "scripts/compare/results/**"]
 }

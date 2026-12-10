@@ -13,7 +13,7 @@ import type { EdgeShape } from '../scene/edgeGeometry'
 import { INK_2, LIGHT } from '../scene/inks'
 import { useReducedMotion } from '../scene/preferences'
 import { useServices } from '../services'
-import { openingProblem, rectOf, sizeOf, type Item, type Layout, type Wall } from './layout'
+import { openingProblem, rectOf, sizeOf, type Item, type Layout, type Wall } from '../../domain/furniture/room/layout'
 import { wallPoint } from './RoomPlan'
 import { useRoom } from './store'
 

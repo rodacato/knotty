@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { facing, nameOf, openingProblem, rectOf, slidOpening, WALLS, type Layout, type Opening } from './layout'
+import { facing, nameOf, openingProblem, rectOf, slidOpening, WALLS, type Layout, type Opening } from '../../domain/furniture/room/layout'
 import { useRoom } from './store'
 
 const cm = (v: number) => (v / 10).toLocaleString('es-MX')

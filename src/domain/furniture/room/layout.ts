@@ -1,6 +1,6 @@
-import type { Design, Dimensions } from '../../domain/design/schema'
-import type { Example } from '../../domain/furniture/examples'
-import type { Room as CatalogRoom } from '../../domain/furniture/references'
+import type { Design, Dimensions } from '../../design/schema'
+import type { Example } from '../examples'
+import type { Room as CatalogRoom } from '../references'
 
 export interface Space {
   width: number

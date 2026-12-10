@@ -30,6 +30,86 @@ const ALLOWED: Record<string, { layers: string[]; packages: RegExp }> = {
   ui: { layers: ['domain', 'application', 'ports'], packages: /./ },
 }
 
+const REGEX_PREV_KEYWORDS = new Set(['return', 'case', 'throw', 'in', 'of', 'typeof', 'void', 'delete', 'yield', 'await', 'new', 'else', 'do'])
+const REGEX_PREV_PUNCT = new Set(['', '(', '[', '{', ',', ';', ':', '=', '!', '?', '&', '|', '+', '-', '*', '%', '^', '~', '<', '>'])
+
+/** Strips comments, quoted strings, regex literals, and static template-literal text while preserving `${...}` expressions. */
+function stripNonCode(code: string): string {
+  let out = ''
+  let i = 0
+  let lastToken = ''
+  const templateBraces: number[] = []
+  const skipTemplateChunk = () => {
+    out += ' '
+    while (i < code.length) {
+      if (code[i] === '\\') { i += 2; continue }
+      if (code[i] === '`') { i++; lastToken = '`'; return }
+      if (code[i] === '$' && code[i + 1] === '{') { i += 2; templateBraces.push(0); lastToken = '{'; return }
+      i++
+    }
+  }
+  while (i < code.length) {
+    const ch = code[i]
+    const next = code[i + 1]
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < code.length && code[i] !== '\n') i++
+      out += ' '
+    } else if (ch === '/' && next === '*') {
+      i += 2
+      while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i++
+      i += 2
+      out += ' '
+    } else if (ch === "'" || ch === '"') {
+      i++
+      while (i < code.length && code[i] !== ch) i += code[i] === '\\' ? 2 : 1
+      i++
+      out += ' '
+      lastToken = ch
+    } else if (ch === '`') {
+      i++
+      skipTemplateChunk()
+    } else if (ch === '/' && (REGEX_PREV_PUNCT.has(lastToken) || REGEX_PREV_KEYWORDS.has(lastToken))) {
+      i++
+      let inClass = false
+      while (i < code.length && (inClass || code[i] !== '/') && code[i] !== '\n') {
+        if (code[i] === '\\') { i += 2; continue }
+        if (code[i] === '[') inClass = true
+        else if (code[i] === ']') inClass = false
+        i++
+      }
+      if (code[i] === '/') i++
+      out += ' '
+      lastToken = '/'
+    } else if (ch === '}' && templateBraces.length > 0 && templateBraces[templateBraces.length - 1] === 0) {
+      templateBraces.pop()
+      i++
+      skipTemplateChunk()
+    } else if ((ch === '+' && next === '+') || (ch === '-' && next === '-')) {
+      out += ch + next
+      lastToken = ch + next
+      i += 2
+    } else {
+      if (ch === '{' && templateBraces.length > 0) templateBraces[templateBraces.length - 1]++
+      else if (ch === '}' && templateBraces.length > 0) templateBraces[templateBraces.length - 1]--
+      if (/[A-Za-z0-9_$]/.test(ch)) {
+        const start = i
+        while (i < code.length && /[A-Za-z0-9_$]/.test(code[i])) i++
+        const word = code.slice(start, i)
+        out += word
+        lastToken = word
+      } else {
+        out += ch
+        if (!/\s/.test(ch)) lastToken = ch
+        i++
+      }
+    }
+  }
+  return out
+}
+
+const BROWSER_GLOBAL = /\b(window|document|localStorage|fetch)\b/
+
 describe('architecture', () => {
   for (const [name, rule] of Object.entries(ALLOWED)) {
     it(`${name}/ only imports what is allowed`, () => {
@@ -86,7 +166,23 @@ describe('architecture', () => {
   })
 
   it('domain/ does not touch the browser', () => {
-    const uses = files(join(SRC, 'domain')).filter((f) => /\b(window|document|localStorage|fetch)\b/.test(readFileSync(f, 'utf8')))
+    const uses = files(join(SRC, 'domain')).filter((f) => BROWSER_GLOBAL.test(stripNonCode(readFileSync(f, 'utf8'))))
     expect(uses.map((f) => relative(SRC, f))).toEqual([])
+  })
+
+  it('browser-global scanner ignores comments, strings, regexes, and template text while preserving interpolations', () => {
+    expect(BROWSER_GLOBAL.test(stripNonCode('/* window */ // document\nconst a = "localStorage"; const b = \'fetch\'; const c = `window`;'))).toBe(false)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const r = /https?:\\/\\//; const x = window.location'))).toBe(true)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const r = /don\'t/; const x = document.body'))).toBe(true)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const r = /[/]/; const x = localStorage.getItem("k")'))).toBe(true)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const s = `prefix ${fetch("/api")} suffix`'))).toBe(true)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const s = `outer ${`inner ${window.innerWidth}`} document`'))).toBe(true)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const s = `${({ a: 1 }).a} window`'))).toBe(false)
+    expect(BROWSER_GLOBAL.test(stripNonCode('const n = a / b / window.devicePixelRatio'))).toBe(true)
+  })
+
+  it('composition.ts does not import the UI store', () => {
+    const violations = imports(join(SRC, 'composition.ts')).filter((target) => target.startsWith('.') && /^ui\/store(\/|$)/.test(relative(SRC, join(SRC, target))))
+    expect(violations).toEqual([])
   })
 })
