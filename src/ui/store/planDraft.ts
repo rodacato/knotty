@@ -2,6 +2,8 @@ import { currentPlan } from '../../application/useCases'
 import type { Design } from '../../domain/design/schema'
 import type { CellPath } from '../../domain/furniture/modules/cabinetCells'
 import type { FurniturePlan } from '../../domain/furniture/modules/plan'
+import type { DesignState } from '../../domain/session/state'
+import type { Services } from '../services'
 import type { Slice } from './types'
 
 // The plan the person is changing before applying it: one draft for the plan sheet and the interior view, shown in 3D as it goes.
@@ -41,16 +43,28 @@ const same = (a: FurniturePlan, b: FurniturePlan) => JSON.stringify(a) === JSON.
 /** The draft of this version, if any: one started on another version no longer applies. */
 export const draftOf = (s: { planDraft: PlanDraft | null; state: { current: number } | null }) => (s.planDraft && s.state && s.planDraft.version === s.state.current ? s.planDraft : null)
 
+const EMPTY_NOTES: ReadonlySet<string> = new Set()
+
 export const createPlanDraft: Slice<PlanDraftSlice> = (set, get) => {
+  const appliedNotesCache = new WeakMap<DesignState, { services: Services; notes: ReadonlySet<string> }>()
+  const appliedNotesOf = (services: Services, state: DesignState, applied: FurniturePlan | null): ReadonlySet<string> => {
+    if (!applied) return EMPTY_NOTES
+    const cached = appliedNotesCache.get(state)
+    if (cached && cached.services === services) return cached.notes
+    const before = services.useCases.previewPlan(state, applied)
+    const notes: ReadonlySet<string> = new Set(before.ok ? before.notes : [])
+    appliedNotesCache.set(state, { services, notes })
+    return notes
+  }
   const built = (plan: FurniturePlan, steps: FurniturePlan[], typed: string | null = null): PlanDraft | null => {
     const { services, state } = get()
     if (!services || !state) return null
     const applied = currentPlan(state).plan
     if (applied && same(applied, plan)) return null
     const r = services.useCases.previewPlan(state, plan)
-    const before = applied ? services.useCases.previewPlan(state, applied) : null
-    const said = new Set(before?.ok ? before.notes : [])
-    return { version: state.current, plan, steps, typed, design: r.ok ? r.design : null, message: r.ok ? null : r.message, notes: r.ok ? r.notes.filter((n) => !said.has(n)) : [] }
+    if (!r.ok) return { version: state.current, plan, steps, typed, design: null, message: r.message, notes: [] }
+    const said = appliedNotesOf(services, state, applied)
+    return { version: state.current, plan, steps, typed, design: r.design, message: null, notes: r.notes.filter((n) => !said.has(n)) }
   }
   return {
     planDraft: null,

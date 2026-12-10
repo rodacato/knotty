@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSimulated } from '../../adapters/llm/simulated/simulated'
 import { currentPlan } from '../../application/useCases'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
@@ -184,6 +184,47 @@ describe('opening a design that is already whole', () => {
     expect(repository.load()).toBe(design)
     expect(repository.load()!.review).toBeNull()
   })
+
+  it.each(['openDesign', 'newDesign'] as const)('resets stageLog, waitStartedAt and failedTrace on %s while preserving session-wide preferences', async (action) => {
+    const simulated = createSimulated(0)
+    const failing: LLMProvider = {
+      ...simulated,
+      reconstruct: () => Promise.reject(new Error('Reconstruction failed')),
+      planDesign: () => Promise.reject(new Error('Plan design failed')),
+    }
+    const test = testServices(failing)
+    const wired = { ...test.services, preferences: { ...test.services.preferences, vaultState: () => 'locked' as const } }
+    const s = () => useStore.getState()
+    s().start(wired)
+    s().browse({ text: 'mesa', room: 'dining' })
+    s().toggleDimensions()
+    s().markSimulatedChosen()
+    const customSettings = { ...s().catalogSettings, layout: { trim: 12, kerf: 4, clearance: 2 } }
+    s().saveCatalogSettings(customSettings)
+    s().closeGate()
+
+    await s().reconstruct({ measures: null, photos: [], thumbnails: [], notes: 'Un librero con repisas', kind: null })
+    expect(s().stageLog.length).toBeGreaterThan(0)
+    expect(s().waitStartedAt).toBeGreaterThan(0)
+    expect(s().failedTrace.length).toBeGreaterThan(0)
+
+    const persistedBrowsing = s().browsing
+    if (action === 'openDesign') s().openDesign(elsewhere())
+    else s().newDesign()
+
+    expect(s()).toMatchObject({
+      stageLog: [],
+      waitStartedAt: 0,
+      failedTrace: [],
+      browsing: persistedBrowsing,
+      dimensions: false,
+      simulatedChosen: true,
+      catalogSettings: customSettings,
+      gateClosed: true,
+      vault: 'locked',
+    })
+    expect(s().services).toBe(wired)
+  })
 })
 
 describe('an example opened over a design the expert is working on', () => {
@@ -246,5 +287,34 @@ describe('a design the expert finishes', () => {
     s().startCapture()
     await s().reconstruct({ measures: null, photos: [], thumbnails: [], notes: 'Un librero con repisas para libros', kind: null })
     expect(s()).toMatchObject({ phase: 'studio', viewedVersion: null, planDraft: null, flagged: [], mode: 'closed', studioOverlay: null })
+  })
+
+  it('saves once, detaches the library, and does not abort its own AbortController on success', async () => {
+    const simulated = createSimulated(0)
+    const signals: AbortSignal[] = []
+    const trackingExpert: LLMProvider = {
+      ...simulated,
+      reconstruct: (request, signal) => {
+        signals.push(signal)
+        return simulated.reconstruct(request, signal)
+      },
+      planDesign: simulated.planDesign
+        ? (request, signal) => {
+            signals.push(signal)
+            return simulated.planDesign!(request, signal)
+          }
+        : null,
+    }
+    const { services, repository } = started(trackingExpert)
+    const saveSpy = vi.spyOn(repository, 'save')
+    const detachSpy = vi.spyOn(services.library, 'detach')
+
+    await useStore.getState().reconstruct({ measures: null, photos: [], thumbnails: [], notes: 'Un librero con repisas para libros', kind: null })
+
+    expect(useStore.getState()).toMatchObject({ phase: 'studio', controller: null })
+    expect(saveSpy).toHaveBeenCalledTimes(1)
+    expect(detachSpy).toHaveBeenCalledTimes(1)
+    expect(signals.length).toBeGreaterThan(0)
+    expect(signals.every((sig) => !sig.aborted)).toBe(true)
   })
 })

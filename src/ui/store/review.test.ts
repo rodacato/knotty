@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createSimulated } from '../../adapters/llm/simulated/simulated'
+import type { Notice } from '../../application/notices'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { currentDesign } from '../../domain/session/state'
 import type { ExpertResponse, LLMProvider, ReviewRequest, ReviewResponse } from '../../ports/LLMProvider'
@@ -146,5 +147,57 @@ describe('purchase review lifecycle', () => {
     expect(useStore.getState().reviewProgress?.stage).toBe('waiting')
     await pending.finish(1)
     await second
+  })
+
+  it('synchronously cancels an in-flight review on acceptNotice', async () => {
+    const pending = delayedExpert()
+    open(pending.expert)
+    const run = useStore.getState().review()
+    const notice: Notice = {
+      key: 'R1_SAG:shelf-1',
+      kind: 'finding',
+      severity: 'critical',
+      title: 'Repisas que se pandean',
+      message: 'La repisa se pandea.',
+      pieces: ['shelf-1'],
+      findings: [{ code: 'R1_SAG', severity: 'critical', pieces: ['shelf-1'], message: 'La repisa se pandea.', data: {}, alternatives: [] }],
+    }
+    useStore.getState().acceptNotice(notice)
+    expect(pending.calls[0].signal.aborted).toBe(true)
+    expect(useStore.getState().reviewing).toBeNull()
+    expect(useStore.getState().reviewNotice).toContain('Cancelamos la revisión anterior')
+    await pending.finish(0)
+    await run
+    expect(useStore.getState().state?.review).toBeNull()
+  })
+
+  it('synchronously cancels an in-flight review on applyProposal', async () => {
+    const pending = delayedExpert()
+    open(pending.expert)
+    await useStore.getState().adjust('Hazlo de 90 cm de ancho')
+    expect(useStore.getState().state?.proposal).not.toBeNull()
+    const run = useStore.getState().review()
+    useStore.getState().applyProposal()
+    expect(pending.calls[0].signal.aborted).toBe(true)
+    expect(useStore.getState().reviewing).toBeNull()
+    expect(useStore.getState().reviewNotice).toContain('Cancelamos la revisión anterior')
+    await pending.finish(0)
+    await run
+    expect(useStore.getState().state?.review).toBeNull()
+  })
+
+  it('synchronously cancels an in-flight review on backToVersion', async () => {
+    const pending = delayedExpert()
+    open(pending.expert)
+    const edited = useStore.getState().editPiece('shelf-1', { kind: 'move', axis: 'y', delta: 40 })
+    expect(edited.ok).toBe(true)
+    const run = useStore.getState().review()
+    useStore.getState().backToVersion(1)
+    expect(pending.calls[0].signal.aborted).toBe(true)
+    expect(useStore.getState().reviewing).toBeNull()
+    expect(useStore.getState().reviewNotice).toContain('Cancelamos la revisión anterior')
+    await pending.finish(0)
+    await run
+    expect(useStore.getState().state?.review).toBeNull()
   })
 })

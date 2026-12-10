@@ -1,6 +1,7 @@
 import type { VaultState } from '../../ports/Preferences'
 import { NO_SETTINGS, type CatalogSettings } from '../../domain/materials/catalog'
 import type { Asking } from '../spotlight/swap'
+import { invalidateReviewIfStale } from './expert'
 import type { Slice } from './types'
 
 // The settings panel, the key vault and the person's catalog settings.
@@ -95,5 +96,6 @@ export const createSettings: Slice<SettingsSlice> = (set, get) => ({
   saveCatalogSettings(catalogSettings) {
     get().services?.materials.saveSettings(catalogSettings)
     set({ catalogSettings })
+    invalidateReviewIfStale(set, get)
   },
 })

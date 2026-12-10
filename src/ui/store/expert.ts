@@ -7,8 +7,8 @@ import type { Dimensions } from '../../domain/design/schema'
 import { KIND_NOUN, type DesignKind } from '../../domain/design/kind'
 import { markAnswered, type DesignState, type Message, type Thumbnail } from '../../domain/session/state'
 import type { Photo } from '../../ports/LLMProvider'
+import { opened } from './reset'
 import { moveTo } from './scene'
-import { opened } from './session'
 import type { Get, Set, Slice } from './types'
 import { reviewSignature, type ReviewStage } from '../../application/useCases/review'
 
@@ -55,6 +55,17 @@ export interface ExpertSlice {
   cancelReview(): void
 }
 
+const STALE_REVIEW_NOTICE = 'Cambiaste el diseño o los ajustes de corte. Cancelamos la revisión anterior; revisa de nuevo cuando termines de editar.'
+
+/** Cancels an in-flight purchase review synchronously if the open design or cutting settings changed its signature. */
+export function invalidateReviewIfStale(set: Set, get: Get) {
+  const { reviewing, reviewProgress, state, services, catalogSettings } = get()
+  if (!reviewing || !reviewProgress) return
+  if (state && services && reviewProgress.signature === reviewSignature(state, applySettings(services.catalog, catalogSettings))) return
+  set({ reviewing: null, reviewProgress: null, verdictError: null, reviewNotice: state ? STALE_REVIEW_NOTICE : null })
+  reviewing.abort()
+}
+
 /** A request to the expert: the message shows at once, and the answer replaces the state when it arrives. */
 async function askExpert(set: Set, get: Get, text: string, replyTo: string | null, call: (signal: AbortSignal, onAdvance: OnProgress) => Promise<DesignState>) {
   const { services, state, thinking } = get()
@@ -68,6 +79,7 @@ async function askExpert(set: Set, get: Get, text: string, replyTo: string | nul
   // Another design took the Studio meanwhile: the answer is for one that is gone, and it saved over the one that is open.
   if (!isCurrent()) return services.useCases.keep(get().state)
   moveTo(set, services, state, fresh, { thinking: false, stage: null, controller: null, showProposal: true, viewedVersion: null })
+  invalidateReviewIfStale(set, get)
 }
 
 export const createExpert: Slice<ExpertSlice> = (set, get) => ({

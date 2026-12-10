@@ -16,6 +16,8 @@ import { questionAnswerKey, type DesignState } from '../../domain/session/state'
 import { browsingFrom } from '../capture/address'
 import { ANY, type CatalogQuery } from '../capture/catalog'
 import type { Services } from '../services'
+import { invalidateReviewIfStale } from './expert'
+import { opened, resetForNewDesign } from './reset'
 import { moveTo, shownDesign, transition } from './scene'
 import type { Get, Set, Slice, Store } from './types'
 
@@ -121,24 +123,30 @@ function withSession<R>(get: Get, command: (services: Services, state: DesignSta
 const CLOSED = { ok: false as const, message: NO_DESIGN }
 const NO_EDIT = { ...CLOSED, alternatives: [] }
 
+/** Commits a state patch and invalidates any in-flight purchase review whose signature no longer matches. */
+function commitState(set: Set, get: Get, patch: Partial<Store> | ((s: Store) => Partial<Store>)) {
+  set(patch)
+  invalidateReviewIfStale(set, get)
+}
+
+/** Replaces the session, animates the scene change, and invalidates any stale in-flight purchase review. */
+function transitionTo(set: Set, get: Get, services: Services, before: DesignState, after: DesignState, also: Partial<Store> = {}) {
+  moveTo(set, services, before, after, also)
+  invalidateReviewIfStale(set, get)
+}
+
 /** A command that may make a version: when it does, the scene moves to it. The result goes back as the use case gave it. */
 function versioned<R extends { ok: true; state: DesignState } | { ok: false }, C = typeof CLOSED>(set: Set, get: Get, command: (services: Services, state: DesignState) => R, closed: C = CLOSED as C, also: Partial<Store> = {}): R | C {
   return withSession<R | C>(
     get,
     (services, state) => {
       const r = command(services, state)
-      if (r.ok && r.state !== state) moveTo(set, services, state, r.state, { viewedVersion: null, ...also })
+      if (r.ok && r.state !== state) transitionTo(set, get, services, state, r.state, { viewedVersion: null, ...also })
       return r
     },
     closed,
   )
 }
-
-/** What the Studio keeps about one design and must not carry into another: how it was seen and edited, its review and its call to the expert. */
-const ANOTHER_DESIGN = { adjusting: null, takeAway: false, checkout: false, viewedVersion: null, selection: null, focus: null, hidden: [], flagged: [], preview: null, planDraft: null, cell: null, part: null, mode: 'closed', editing: null, beforeEditing: null, leaving: false, showProposal: true, studioTab: 'chat', studioOverlay: null, reviewing: null, reviewProgress: null, reviewNotice: null, verdictError: null, reconstructionError: null, draft: null, thinking: false, stage: null, controller: null } satisfies Partial<Store>
-
-/** A design opens in the Studio: it appears from scratch, seen from the front three-quarter view. */
-export const opened = (s: Store, state: DesignState): Partial<Store> => ({ ...ANOTHER_DESIGN, state, phase: 'studio', reveal: s.reveal + 1, view: { name: 'three-quarter', nonce: s.view.nonce + 1 } })
 
 /** The expert stops working on the design that is leaving: its answer in progress and its review. */
 function stopExpert(get: Get) {
@@ -164,7 +172,7 @@ export const createSession: Slice<SessionSlice> = (set, get) => ({
   newDesign() {
     stopExpert(get)
     get().services?.useCases.newDesign()
-    set({ ...ANOTHER_DESIGN, state: null, phase: 'home' })
+    set({ ...resetForNewDesign(), state: null, phase: 'home' })
   },
 
   browse: (change) => set((s) => ({ browsing: { ...s.browsing, ...change } })),
@@ -229,13 +237,13 @@ export const createSession: Slice<SessionSlice> = (set, get) => ({
     set((s) => opened(s, state))
   },
 
-  toggleTray: (item) => withSession(get, (services, state) => set({ state: services.useCases.toggleTray(state, item) })),
+  toggleTray: (item) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.toggleTray(state, item) })),
 
-  applyProposal: () => withSession(get, (services, state) => set({ state: services.useCases.applyProposal(state), viewedVersion: null })),
+  applyProposal: () => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.applyProposal(state), viewedVersion: null })),
   applyProposalWithFix: () =>
     withSession(get, (services, state) => {
       const fixed = services.useCases.applyProposalWithFix(state)
-      if (fixed) moveTo(set, services, state, fixed, { preview: null, viewedVersion: null })
+      if (fixed) transitionTo(set, get, services, state, fixed, { preview: null, viewedVersion: null })
     }),
 
   chooseOption(messageId, question, option) {
@@ -243,36 +251,36 @@ export const createSession: Slice<SessionSlice> = (set, get) => ({
     if (!services || !state || thinking) return Promise.resolve()
     const fixed = services.useCases.answerWithFix(state, messageId, question, option)
     if (!fixed) return get().adjust(option, `${messageId}#${questionAnswerKey(question)}`)
-    moveTo(set, services, state, fixed, { preview: null, viewedVersion: null })
+    transitionTo(set, get, services, state, fixed, { preview: null, viewedVersion: null })
     return Promise.resolve()
   },
 
-  discardProposal: () => withSession(get, (services, state) => moveTo(set, services, state, services.useCases.discardProposal(state))),
+  discardProposal: () => withSession(get, (services, state) => transitionTo(set, get, services, state, services.useCases.discardProposal(state))),
 
   backToVersion: (n) =>
     withSession(get, (services, state) => {
       const { viewedVersion } = get()
       const fresh = services.useCases.backToVersion(state, n)
       const before = viewedVersion !== null ? (state.versions.find((v) => v.n === viewedVersion)?.design ?? shownDesign(state)) : shownDesign(state)
-      set((s) => ({ state: fresh, viewedVersion: null, changes: transition(before, shownDesign(fresh), services.catalog, s.changes.nonce + 1) }))
+      commitState(set, get, (s) => ({ state: fresh, viewedVersion: null, changes: transition(before, shownDesign(fresh), services.catalog, s.changes.nonce + 1) }))
     }),
 
-  confirmPiece: (id) => withSession(get, (services, state) => moveTo(set, services, state, services.useCases.confirmPiece(state, id))),
-  chooseWall: (wall) => withSession(get, (services, state) => moveTo(set, services, state, services.useCases.chooseWall(state, wall))),
-  chooseFinish: (finish) => withSession(get, (services, state) => moveTo(set, services, state, services.useCases.chooseFinish(state, finish))),
+  confirmPiece: (id) => withSession(get, (services, state) => transitionTo(set, get, services, state, services.useCases.confirmPiece(state, id))),
+  chooseWall: (wall) => withSession(get, (services, state) => transitionTo(set, get, services, state, services.useCases.chooseWall(state, wall))),
+  chooseFinish: (finish) => withSession(get, (services, state) => transitionTo(set, get, services, state, services.useCases.chooseFinish(state, finish))),
   chooseJoint: (group, type) => versioned(set, get, (services, state) => services.useCases.chooseJoint(state, group, type)),
   chooseEdgeProfiles: (pieceId, edges, profile) => versioned(set, get, (services, state) => services.useCases.chooseEdgeProfiles(state, pieceId, edges, profile)),
   chooseKind: (kind) => versioned(set, get, (services, state) => services.useCases.chooseKind(state, kind)),
-  addNote: (text) => withSession(get, (services, state) => set({ state: services.useCases.addRequirement(state, text) })),
-  removeNote: (id) => withSession(get, (services, state) => set({ state: services.useCases.removeRequirement(state, id) })),
-  removeDecision: (topic) => withSession(get, (services, state) => set({ state: services.useCases.removeDecision(state, topic) })),
-  applyFix: (fix) => withSession(get, (services, state) => moveTo(set, services, state, services.useCases.applyFix(state, fix), { preview: null, viewedVersion: null })),
+  addNote: (text) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.addRequirement(state, text) })),
+  removeNote: (id) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.removeRequirement(state, id) })),
+  removeDecision: (topic) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.removeDecision(state, topic) })),
+  applyFix: (fix) => withSession(get, (services, state) => transitionTo(set, get, services, state, services.useCases.applyFix(state, fix), { preview: null, viewedVersion: null })),
   applyFixes: (fixes) => versioned(set, get, (services, state) => services.useCases.applyFixes(state, fixes), CLOSED, { preview: null }),
-  choosePurchaseReview: (id, choice) => withSession(get, (services, state) => set({ state: services.useCases.choosePurchaseReview(state, applySettings(services.catalog, get().catalogSettings), id, choice) })),
-  acceptNotice: (notice) => withSession(get, (services, state) => set({ state: services.useCases.acceptNotice(state, notice.findings, notice.title) })),
-  reopenNotice: (notice) => withSession(get, (services, state) => set({ state: services.useCases.reopenNotice(state, notice.findings) })),
-  dismissQuestion: (notice) => withSession(get, (services, state) => notice.question && set({ state: services.useCases.dismissQuestion(state, notice.question.messageId, notice.question.index) })),
-  reopenQuestion: (notice) => withSession(get, (services, state) => notice.question && set({ state: services.useCases.reopenQuestion(state, notice.question.messageId, notice.question.index) })),
+  choosePurchaseReview: (id, choice) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.choosePurchaseReview(state, applySettings(services.catalog, get().catalogSettings), id, choice) })),
+  acceptNotice: (notice) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.acceptNotice(state, notice.findings, notice.title) })),
+  reopenNotice: (notice) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.reopenNotice(state, notice.findings) })),
+  dismissQuestion: (notice) => withSession(get, (services, state) => notice.question && commitState(set, get, { state: services.useCases.dismissQuestion(state, notice.question.messageId, notice.question.index) })),
+  reopenQuestion: (notice) => withSession(get, (services, state) => notice.question && commitState(set, get, { state: services.useCases.reopenQuestion(state, notice.question.messageId, notice.question.index) })),
 
   restoreFromVersion: (n, ids) => versioned(set, get, (services, state) => services.useCases.restoreFromVersion(state, n, ids)),
   undoChange: (n) => versioned(set, get, (services, state) => services.useCases.undoChange(state, n)),
@@ -282,7 +290,7 @@ export const createSession: Slice<SessionSlice> = (set, get) => ({
   resizeFurniture: (axis, value) => versioned(set, get, (services, state) => services.useCases.resizeFurniture(state, axis, value), NO_EDIT),
   applyPlan: (plan) => versioned(set, get, (services, state) => services.useCases.applyPlan(state, plan)),
 
-  lockField: (key, locked) => withSession(get, (services, state) => set({ state: services.useCases.lockField(state, key, locked) })),
+  lockField: (key, locked) => withSession(get, (services, state) => commitState(set, get, { state: services.useCases.lockField(state, key, locked) })),
 
   findSavings: (plan) => withSession(get, (services, state) => services.useCases.findSavings(state, plan, applySettings(services.catalog, get().catalogSettings)), null),
 })
