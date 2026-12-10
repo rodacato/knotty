@@ -21,7 +21,7 @@ The live run **is not deterministic**. SheLLM's Claude adapter ignores temperatu
 
 | I want to… | Command | Does it cost tokens? |
 |---|---|---|
-| Check that Knotty's modules have no invalid variants | `npx vitest run src/application/bench/bench.test.ts` | No |
+| Check that Knotty's modules have no invalid variants | `npx vitest run bench/bench.test.ts` | No |
 | Test the compare wiring, without an expert | `KNOTTY_MODELS=simulated:x npm run compare` | No |
 | Measure a change against the real expert | `npm run compare` | Yes |
 | Repeat a stored run and see whether the grader reproduces the verdicts | `npm run compare:replay -- --last` | No |
@@ -35,7 +35,7 @@ The live run **is not deterministic**. SheLLM's Claude adapter ignores temperatu
 
 ### The bench (`npm run compare`)
 
-19 fixed cases in `src/application/bench/cases.ts` (the bookcase and three variants —heavy books, only drill and jigsaw, widening it—, bed, bed with drawers, nightstand, wall cabinet, desk, shoe rack, TV stand, sideboard, coffee table, planter and two benches, one of them twice; the list lives in the file). Each case is a scenario: a request and, sometimes, adjustments in later turns or the review before buying (`review: true`), graded step by step on the real state it left behind.
+19 fixed cases in `bench/cases.ts` (the bookcase and three variants —heavy books, only drill and jigsaw, widening it—, bed, bed with drawers, nightstand, wall cabinet, desk, shoe rack, TV stand, sideboard, coffee table, planter and two benches, one of them twice; the list lives in the file). Each case is a scenario: a request and, sometimes, adjustments in later turns or the review before buying (`review: true`), graded step by step on the real state it left behind.
 
 Which prompt each one reaches, so a change to a prompt is measured by some case: every case goes through `skeleton`; plant-stand and the three bench cases through `reconstruction`; widening the bookcase, sideboard, bed and desk through `plan-adjust` (cabinet, bed and table modules); entry-bench and entry-bench-vague through `adjust` (the backrest with its height, and without it); the TV stand through `review`. No case reads photos yet (`reading`), and no case adjusts a shoe rack's plan. `KNOTTY_REPEAT` sets the attempts per case; the job is case × attempt.
 
