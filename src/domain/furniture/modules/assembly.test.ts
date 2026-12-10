@@ -4,9 +4,10 @@ import { isDrawerPart, type Design } from '../../design/schema'
 import { estimatePurchase } from '../../estimate/purchase'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { fittedJoints, gluedBlocks, needsKnockDown } from './assembly'
-import { MODULES, buildPlan, FurniturePlan } from './plan'
+import { benchVariantsOf } from '../../../../bench/variants'
+import { buildPlan, FurniturePlan } from './plan'
 
-const variants = (['bed', 'table', 'cabinet'] as const).flatMap((kind) => (MODULES[kind].benchVariants() as [string, FurniturePlan][]).map(([name, plan]) => [`${kind} · ${name}`, plan] as const))
+const variants = (['bed', 'table', 'cabinet'] as const).flatMap((kind) => (benchVariantsOf(kind) as [string, FurniturePlan][]).map(([name, plan]) => [`${kind} · ${name}`, plan] as const))
 const named = (name: string) => variants.find(([n]) => n === name)![1]
 const built = (plan: FurniturePlan) => {
   const design = buildPlan(plan, testCatalog).design

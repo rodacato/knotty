@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { analyze } from '../../checks/analysis'
 import { estimatePurchase } from '../../estimate/purchase'
 import { testCatalog } from '../fixtures/catalog.test-util'
+import { benchBeds, benchVariantsOf } from '../../../../bench/variants'
 import type { BedPlan } from '../modules/bed'
-import { MODULES, type FurniturePlan } from '../modules/plan'
+import { FURNITURE_KINDS, type FurnitureKind, type FurniturePlan } from '../modules/plan'
 import { rebuildFromPlan } from '../modules/rebuild'
 import type { TablePlan } from '../modules/table'
 import { findSavings, lockableFields, type LockOverrides } from './saving'
@@ -19,7 +20,7 @@ function materials(plan: FurniturePlan) {
   return { total: sheets.reduce((s, h) => s + h.sheets, 0), materials: sheets.map((h) => h.material.id), criticals: analysis.findings.filter((f) => f.severity === 'critical') }
 }
 
-const variant = <K extends keyof typeof MODULES>(kind: K, name: string) => MODULES[kind].benchVariants().find(([n]) => n === name)![1]
+const variant = <K extends FurnitureKind>(kind: K, name: string) => benchVariantsOf(kind).find(([n]) => n === name)![1]
 const allFree = (plan: FurniturePlan): LockOverrides => Object.fromEntries(lockableFields(plan).map((f) => [f.key, false]))
 /** A fixed number of a module's variants, evenly spread: the bed's grow with every option it gains, and a search per variant would grow with them. */
 const spread = <T>(all: T[], count: number) => (all.length <= count ? all : Array.from({ length: count }, (_, i) => all[Math.floor((i * all.length) / count)]))
@@ -45,7 +46,7 @@ describe('«Ahorrar material»', () => {
 
   it('never changes a locked field, nor a value a free field would move along with it', () => {
     const locked: LockOverrides = { 'drawers.count': true, height: true, 'drawers.side': false }
-    for (const [, plan] of spread(MODULES.bed.benchVariants(), 16)) {
+    for (const [, plan] of spread(benchBeds(), 16)) {
       for (const option of search(plan, locked).options) {
         const p = option.plan as BedPlan
         expect([p.mattress, p.drawers.count, p.height]).toEqual([plan.mattress, plan.drawers.count, plan.height])
@@ -93,7 +94,7 @@ describe('«Ahorrar material»', () => {
   })
 
   it('every option on the modules’ variants, all free, builds with no critical finding and fewer sheets', () => {
-    const sample = Object.values(MODULES).flatMap((m) => (m.kind === 'bed' ? spread<[string, FurniturePlan]>(m.benchVariants(), 16) : m.benchVariants())) as [string, FurniturePlan][]
+    const sample: [string, FurniturePlan][] = FURNITURE_KINDS.flatMap((kind) => (kind === 'bed' ? spread<[string, FurniturePlan]>(benchBeds(), 16) : benchVariantsOf(kind)))
     for (const [, plan] of sample) {
       const today = materials(plan).total
       for (const option of search(plan, allFree(plan)).options) {

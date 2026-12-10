@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { testCatalog } from '../furniture/fixtures/catalog.test-util'
-import { buildPlan, MODULES, type FurniturePlan } from '../furniture/modules/plan'
+import { allBenchVariants } from '../../../bench/variants'
+import { buildPlan } from '../furniture/modules/plan'
 import { REFERENCED, ROOT, sourceProblem } from '../sources.test-util'
 import { atTheYard, toolsFor } from './workshop'
 
-const designs = Object.values(MODULES).flatMap((m) => (m.benchVariants() as [string, FurniturePlan][]).map(([name, plan]) => ({ name, design: buildPlan(plan, testCatalog).design })))
+const designs = allBenchVariants().map(({ name, plan }) => ({ name, design: buildPlan(plan, testCatalog).design }))
 const all = [...new Map(designs.flatMap(({ design }) => [...atTheYard(design), ...toolsFor(design)]).map((a) => [a.text, a])).values()]
 const of = (name: string) => designs.find((d) => d.name === name)!.design
 const texts = (list: { text: string }[]) => list.map((a) => a.text).join(' ')

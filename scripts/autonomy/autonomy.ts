@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
+import { benchVariantsOf } from '../../bench/variants'
 import { parseIntent, type Intent } from '../../src/domain/furniture/intent/intent'
-import { MODULES, buildPlan, type FurnitureKind, type FurniturePlan } from '../../src/domain/furniture/modules/plan'
+import { buildPlan, type FurnitureKind, type FurniturePlan } from '../../src/domain/furniture/modules/plan'
 import { Catalog } from '../../src/domain/materials/catalog'
 import type { Expected, Group } from './corpus'
 import { cabinet } from './corpus/cabinet'
@@ -39,7 +40,7 @@ export function classify(expected: Expected, intent: Intent | null): Outcome {
 }
 
 export function variantOf(kind: FurnitureKind, name: string): FurniturePlan {
-  const plan = new Map(MODULES[kind].benchVariants() as [string, FurniturePlan][]).get(name)
+  const plan = new Map<string, FurniturePlan>(benchVariantsOf(kind)).get(name)
   if (!plan) throw new Error(`${kind}: no bench variant «${name}»`)
   return plan
 }

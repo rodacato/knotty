@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { concurrencyTable, parseLevels } from '../../../src/application/bench/concurrency'
+import { concurrencyTable, parseLevels } from '../../../bench/concurrency'
 import { loadBaseline } from '../bench/baselineFile'
 import { measureLevels } from '../bench/concurrencyRun'
 import { catalog, hostOf, modelsFromEnv, preflight, provider, reportExit, setting } from '../shared/live'

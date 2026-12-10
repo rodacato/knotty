@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { canonicalJson } from '../../../src/adapters/llm/replay'
-import { caseFingerprint } from '../../../src/application/bench/grading'
-import type { BenchCase } from '../../../src/application/bench/cases'
+import { caseFingerprint } from '../../../bench/grading'
+import type { BenchCase } from '../../../bench/cases'
 
 // What a run measured, as hashes. Only code, cases and the catalog go in: never the environment, never a key.
 

@@ -3,10 +3,11 @@ import { analyze } from '../../domain/checks/analysis'
 import { counterLines } from '../../domain/estimate/counterList'
 import { estimatePurchase } from '../../domain/estimate/purchase'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
-import { buildPlan, MODULES, type FurniturePlan } from '../../domain/furniture/modules/plan'
+import { benchVariantsOf } from '../../../bench/variants'
+import { buildPlan, type FurnitureKind, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { drawDiagram, spreadApart, VIEWS, type Angle, type Shape } from './diagram'
 
-const variant = (kind: keyof typeof MODULES, name: string) => (MODULES[kind].benchVariants() as [string, FurniturePlan][]).find(([n]) => n === name)![1]
+const variant = (kind: FurnitureKind, name: string) => (benchVariantsOf(kind) as [string, FurniturePlan][]).find(([n]) => n === name)![1]
 
 const ANGLES = Object.keys(VIEWS) as Angle[]
 

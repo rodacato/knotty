@@ -9,7 +9,8 @@ import { exampleNightstand } from '../../domain/furniture/fixtures/nightstand'
 import { exampleWallCabinet } from '../../domain/furniture/fixtures/wallCabinet'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import { buildBed, type BedPlan } from '../../domain/furniture/modules/bed'
-import { buildTable, tableModule, type TablePlan } from '../../domain/furniture/modules/table'
+import { benchTables } from '../../../bench/variants'
+import { buildTable, type TablePlan } from '../../domain/furniture/modules/table'
 import { explode, type Explosion } from './explode'
 
 // The exploded view of the furniture the person starts from, of two desks on legs with a pedestal, and of a bed with drawers under it and a bookcase headboard.
@@ -33,7 +34,7 @@ const bed: BedPlan = {
 }
 /** The tall stool as it takes its low stretcher: a short frame, where a rail pushed half a gap would cross the legs. */
 const stool: TablePlan = { kind: 'table', use: 'seat', name: 'Taburete alto', material: 'T18', dimensions: { width: 340, height: 650, depth: 290 }, overhang: 20, shelf: false, pedestal: { side: 'none', drawers: 0 }, legs: 'legs', legStyle: 'splayed', stretcher: 'h' }
-const tied: [string, Design][] = [...tableModule.benchVariants().filter(([, plan]) => plan.legs === 'legs' && (plan.stretcher ?? 'none') !== 'none'), ['taburete alto con travesaños en H', stool] as [string, TablePlan], ['taburete alto con travesaños', { ...stool, stretcher: 'ends' }] as [string, TablePlan]].map(([name, plan]) => [name, buildTable(plan, testCatalog).design])
+const tied: [string, Design][] = [...benchTables().filter(([, plan]) => plan.legs === 'legs' && (plan.stretcher ?? 'none') !== 'none'), ['taburete alto con travesaños en H', stool] as [string, TablePlan], ['taburete alto con travesaños', { ...stool, stretcher: 'ends' }] as [string, TablePlan]].map(([name, plan]) => [name, buildTable(plan, testCatalog).design])
 const desksWithPedestal = basesOf(['KC-ESC-03', 'KC-ESC-07'].map((code) => testReferences.latest(code)!))
 const designs: [string, Design][] = [
   ...[exampleBookcase, exampleNightstand, exampleWallCabinet].map((d) => [d.name, d] as [string, Design]),

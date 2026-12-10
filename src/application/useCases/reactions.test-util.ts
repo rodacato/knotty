@@ -1,4 +1,4 @@
-import { MODULES } from '../../domain/furniture/modules/plan'
+import { benchTables } from '../../../bench/variants'
 import type { TablePlan } from '../../domain/furniture/modules/table'
 import type { Requirement } from '../../domain/checks/requirements/requirements'
 
@@ -26,7 +26,7 @@ export interface Reaction {
   gap?: string
 }
 
-const variants = new Map(MODULES.table.benchVariants())
+const variants = new Map(benchTables())
 const variant = (name: string) => {
   const plan = variants.get(name)
   if (!plan) throw new Error(`no table variant «${name}»`)

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { allowlistHeaders, type CallTelemetry } from '../../../src/application/bench/manifest'
+import { allowlistHeaders, type CallTelemetry } from '../../../bench/manifest'
 import type { ExpertResponse, LLMProvider } from '../../../src/ports/LLMProvider'
 
 // What the provider says about each request, read from the response without changing it. Only the host is kept of a URL, and only

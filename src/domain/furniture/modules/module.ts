@@ -82,8 +82,6 @@ export interface FurnitureModule<P extends { kind: string }, E = P> {
   traceLabel(plan: P): string
   /** The order it goes together in, for the page to take away; absent while its kind has no guide, and then the page shows none. */
   phases?(plan: P, design: Design): GuidePhase[]
-  /** Every variant the bench builds with no expert: any that comes out invalid or with findings is a bug in Knotty. */
-  benchVariants(): [string, P][]
   /** Its plan's form, section by section: the studio draws it, so a new kind needs no form of its own. */
   fields: FieldSpec<P>[]
   /** What is quick about it; absent for the kinds whose base has nothing to ask quickly. */

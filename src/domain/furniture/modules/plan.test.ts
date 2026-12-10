@@ -4,6 +4,7 @@ import { BED_LABELS, BedPlan } from './bed'
 import { CABINET_LABELS, CabinetConstruction, CabinetPlan, ExpertCabinetPlan, PlanCell } from './cabinet'
 import { PLAN_MEASURE } from './common'
 import { valueFields, type FieldSpec } from './fields'
+import { benchBeds, benchCabinets, benchTables, benchVariantsOf } from '../../../../bench/variants'
 import { buildPlan, describePlanChanges, FurniturePlan, isPlanUnchanged, MODULE_OF_KIND, MODULES, moduleOf, settlePlan } from './plan'
 import { TABLE_LABELS, TablePlan } from './table'
 
@@ -24,7 +25,7 @@ describe('the furniture registry', () => {
 
   it('every bench variant is a valid plan of its module and builds', () => {
     for (const module of Object.values(MODULES)) {
-      const variants = module.benchVariants()
+      const variants = benchVariantsOf(module.kind)
       expect(variants.length).toBeGreaterThan(0)
       for (const [, plan] of variants) {
         expect(FurniturePlan.parse(plan).kind).toBe(module.kind)
@@ -36,7 +37,7 @@ describe('the furniture registry', () => {
 
   it('refuses a measure under or over what a plan takes, by the name the form gives it', () => {
     for (const module of Object.values(MODULES)) {
-      const [, plan] = module.benchVariants()[0] as [string, FurniturePlan]
+      const [, plan] = benchVariantsOf(module.kind)[0] as [string, FurniturePlan]
       const measures = valueFields(module.fields as FieldSpec<FurniturePlan>[]).flatMap((f) => (f.type === 'number' && f.max === PLAN_MEASURE.max ? [f] : []))
       expect(measures.length).toBeGreaterThan(0)
       for (const field of measures) {
@@ -47,33 +48,33 @@ describe('the furniture registry', () => {
   })
 
   it('a plan that changes kind says what it is now', () => {
-    const [[, cabinet]] = MODULES.cabinet.benchVariants()
-    const [[, bed]] = MODULES.bed.benchVariants()
+    const [[, cabinet]] = benchCabinets()
+    const [[, bed]] = benchBeds()
     expect(describePlanChanges(cabinet, bed)).toEqual(['ahora es una cama'])
     expect(describePlanChanges(bed, cabinet)).toEqual(['ahora es un gabinete'])
   })
 
   it('a bed resizes only in height: its length and width come from the mattress', () => {
-    const [[, bed]] = MODULES.bed.benchVariants()
+    const [[, bed]] = benchBeds()
     expect(MODULES.bed.resize(bed, 'x', 2000)).toMatchObject({ ok: false, message: expect.stringContaining('colchón') })
     expect(MODULES.bed.resize({ ...bed, headboard: { ...bed.headboard, style: 'none' } }, 'y', 350)).toMatchObject({ ok: true, plan: { height: 350 } })
     expect(MODULES.bed.resize({ ...bed, headboard: { ...bed.headboard, style: 'plain' } }, 'y', 1200)).toMatchObject({ ok: true, plan: { headboard: { height: 1200 } } })
   })
 
   it('settlePlan delegates to module.settle when defined and returns the same plan otherwise', () => {
-    const [[, table]] = MODULES.table.benchVariants()
+    const [[, table]] = benchTables()
     const legacyDesk: TablePlan = { ...table, use: 'desk', shelf: true, stretcher: 'h' }
     expect(settlePlan(legacyDesk)).toMatchObject({ use: 'desk', shelf: false, stretcher: 'ends' })
 
-    const [[, cabinet]] = MODULES.cabinet.benchVariants()
-    const [[, bed]] = MODULES.bed.benchVariants()
+    const [[, cabinet]] = benchCabinets()
+    const [[, bed]] = benchBeds()
     expect(settlePlan(cabinet)).toBe(cabinet)
     expect(settlePlan(bed)).toBe(bed)
   })
 
   it('isPlanUnchanged delegates to module.isUnchanged and returns false across kinds or when absent', () => {
-    const [[, table]] = MODULES.table.benchVariants()
-    const [[, cabinet]] = MODULES.cabinet.benchVariants()
+    const [[, table]] = benchTables()
+    const [[, cabinet]] = benchCabinets()
     expect(isPlanUnchanged(table, { ...table })).toBe(true)
     expect(isPlanUnchanged(table, { ...table, legs: 'panel', legStyle: 'tapered' })).toBe(true)
     expect(isPlanUnchanged(table, { ...table, dimensions: { ...table.dimensions, width: table.dimensions.width + 100 } })).toBe(false)
@@ -82,7 +83,7 @@ describe('the furniture registry', () => {
   })
 
   it('forKind adapts a plan only when its module supports the target kind', () => {
-    const [[, table]] = MODULES.table.benchVariants()
+    const [[, table]] = benchTables()
     expect(MODULES.table.forKind?.(table, 'desk')).toMatchObject({ use: 'desk' })
     expect(MODULES.table.forKind?.(table, 'bench')).toMatchObject({ use: 'seat', name: 'Banca' })
     expect(MODULES.table.forKind?.(table, 'bookcase')).toBeNull()

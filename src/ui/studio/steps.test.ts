@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { FurnitureModule } from '../../domain/furniture/modules/module'
+import { benchVariantsOf } from '../../../bench/variants'
 import { FURNITURE_KINDS, MODULES, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { KIND_STEP, outsideSteps, sideSteps } from './steps'
 
 describe.each(FURNITURE_KINDS)('the steps of %s', (kind) => {
   const module = MODULES[kind] as unknown as FurnitureModule<FurniturePlan>
-  const [, plan] = module.benchVariants()[0]
+  const [, plan] = benchVariantsOf(kind)[0] as [string, FurniturePlan]
 
   it('number the outside parts from 2, after the kind of furniture, without gaps', () => {
     const steps = sideSteps(plan, 'outside', 'Barniz', null, 2)

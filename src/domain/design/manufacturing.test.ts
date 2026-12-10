@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { ASSUMPTIONS } from '../assumptions'
 import { analyze } from '../checks/analysis'
 import { testCatalog } from '../furniture/fixtures/catalog.test-util'
-import { cabinetModule, buildCabinet } from '../furniture/modules/cabinet'
+import { benchCabinets } from '../../../bench/variants'
+import { buildCabinet } from '../furniture/modules/cabinet'
 import { manufacturingProblems, slidingFits } from './manufacturing'
 
-const plan = cabinetModule.benchVariants().find(([name]) => name === 'aparador con dos corredizas')![1]
+const plan = benchCabinets().find(([name]) => name === 'aparador con dos corredizas')![1]
 const resolved = (design: ReturnType<typeof buildCabinet>['design']) => {
   const analysis = analyze(design, testCatalog)
   if (!analysis.valid) throw new Error(JSON.stringify(analysis.errors))
@@ -45,7 +46,7 @@ describe('manufacturing fit, including saved geometry', () => {
   })
 
   it('removable shelves keep play and still have four support pins; fixed shelves meet the sides', () => {
-    const bookcase = cabinetModule.benchVariants().find(([name]) => name === 'librero')![1]
+    const bookcase = benchCabinets().find(([name]) => name === 'librero')![1]
     for (const shelves of ['movable', 'fixed'] as const) {
       const { design } = buildCabinet({ ...bookcase, construction: { ...bookcase.construction, shelves } }, testCatalog)
       const geo = resolved(design)

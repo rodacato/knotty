@@ -3,7 +3,7 @@ import { createExpert } from '../../adapters/llm/common/expert'
 import { createSimulated } from '../../adapters/llm/simulated/simulated'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
 import type { DesignState } from '../../domain/session/state'
-import { preservation, type Kept } from '../bench/preservation'
+import { preservation, type Kept } from '../../../bench/preservation'
 import { createUseCases, currentPlan } from './index'
 import { TABLE_REACTIONS, type Reaction } from './reactions.test-util'
 

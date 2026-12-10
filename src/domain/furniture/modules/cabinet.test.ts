@@ -4,6 +4,7 @@ import { testCatalog } from '../fixtures/catalog.test-util'
 import { testReferences } from '../fixtures/references.test-util'
 import type { Cell } from '../reading/reading'
 import { isVisible } from './fields'
+import { benchCabinets } from '../../../../bench/variants'
 import { buildCabinet, cabinetModule, CabinetPlan, cellOptions, choicesFor, DEFAULT_CONSTRUCTION, ExpertColumns, leafCells, withContent, type CabinetConstruction, type PlanCell, type PlanColumn } from './cabinet'
 import { countLimits, quickCounts, setCount } from './cabinetCounts'
 import { explain } from '../explain'
@@ -99,7 +100,7 @@ describe('the rail a wall cabinet hangs from', () => {
 
   it('is announced beside «Anclado al muro» exactly where it is drawn', () => {
     const said = cabinetModule.fields.flatMap((f) => (f.type === 'section' ? f.fields : [f])).find((f) => f.type === 'note' && f.about === 'wallMounted')!
-    const wrong = cabinetModule.benchVariants().flatMap(([name, variant]) => ['floor', 'kick', 'legs'].flatMap((base) => [true, false].map((wallMounted) => ({ ...variant, base, wallMounted }) as CabinetPlan)).filter((p) => FurniturePlan.safeParse(p).success).filter((p) => isVisible(said, p) !== buildCabinet(p, testCatalog).design.pieces.some((piece) => piece.id.startsWith('hanging-rail'))).map((p) => `${name}: ${p.base}, ${p.wallMounted}`))
+    const wrong = benchCabinets().flatMap(([name, variant]) => ['floor', 'kick', 'legs'].flatMap((base) => [true, false].map((wallMounted) => ({ ...variant, base, wallMounted }) as CabinetPlan)).filter((p) => FurniturePlan.safeParse(p).success).filter((p) => isVisible(said, p) !== buildCabinet(p, testCatalog).design.pieces.some((piece) => piece.id.startsWith('hanging-rail'))).map((p) => `${name}: ${p.base}, ${p.wallMounted}`))
     expect(wrong).toEqual([])
   })
 
@@ -365,7 +366,7 @@ describe('leg height', () => {
   it('is on the form only with legs, and every bench variant of the module holds', () => {
     const field = cabinetModule.fields.flatMap((f) => (f.type === 'section' ? f.fields : [f])).flatMap((f) => (f.type === 'numbers' ? f.fields : [])).find((f) => f.key === 'legHeight')!
     expect(field).toMatchObject({ min: 100, max: 300 })
-    expect(cabinetModule.benchVariants().map(([name, p]) => [name, p.legHeight])).toEqual(expect.arrayContaining([['aparador con patas de 100 mm', 100], ['aparador con patas de 300 mm', 300]]))
+    expect(benchCabinets().map(([name, p]) => [name, p.legHeight])).toEqual(expect.arrayContaining([['aparador con patas de 100 mm', 100], ['aparador con patas de 300 mm', 300]]))
   })
 })
 
@@ -522,7 +523,7 @@ describe('sliding doors', () => {
   })
 
   it('a column with less than 100 mm clear is rejected, inside a split cell too; the same columns in a wider piece are not', () => {
-    const [, bookcase] = cabinetModule.benchVariants().find(([name]) => name === 'librero')!
+    const [, bookcase] = benchCabinets().find(([name]) => name === 'librero')!
     const [cell] = bookcase.columns[0].cells
     const narrow = (width: number, columns: number) => FurniturePlan.safeParse({ ...bookcase, dimensions: { ...bookcase.dimensions, width }, columns: Array.from({ length: columns }, () => ({ width: 1, cells: [cell] })) })
     expect(narrow(600, 14).error?.issues.map((i) => i.message)).toEqual([expect.stringMatching(/^No cupo: una columna quedaría con menos de 100 mm libres/)])
@@ -533,7 +534,7 @@ describe('sliding doors', () => {
   })
 
   it('sliding doors over sliding doors are rejected: their grooves would meet in the board between them; side by side, or with an open cell between, they are not', () => {
-    const variant = cabinetModule.benchVariants().find(([name]) => name === 'aparador con dos corredizas')![1]
+    const variant = benchCabinets().find(([name]) => name === 'aparador con dos corredizas')![1]
     const [slid] = variant.columns[0].cells
     const stacked = (cells: (typeof slid)[]) => FurniturePlan.safeParse({ ...variant, dimensions: { ...variant.dimensions, height: 1300 }, columns: [{ width: 1, cells }] })
     expect(stacked([slid, slid]).error?.issues.map((i) => i.message)).toEqual([expect.stringMatching(/^Dos huecos con puertas corredizas no van uno sobre otro/)])

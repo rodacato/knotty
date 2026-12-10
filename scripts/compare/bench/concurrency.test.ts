@@ -1,5 +1,5 @@
 import { afterAll, expect, it, vi } from 'vitest'
-import { concurrencyTable } from '../../../src/application/bench/concurrency'
+import { concurrencyTable } from '../../../bench/concurrency'
 import { measureLevels } from './concurrencyRun'
 import { compareOptions, tempDir } from './runs.test-util'
 import { readManifests } from '../shared/store'

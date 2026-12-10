@@ -5,6 +5,7 @@ import { testCatalog } from '../fixtures/catalog.test-util'
 import { cutList } from '../../estimate/cutList'
 import { LEG_HEIGHT_RANGE } from './common'
 import { estimatePurchase } from '../../estimate/purchase'
+import { benchBeds } from '../../../../bench/variants'
 import { bedModule, BedPlan, buildBed } from './bed'
 import { valueFields } from './fields'
 import { FurniturePlan } from './plan'
@@ -259,7 +260,7 @@ describe('a bed on legs', () => {
   })
 
   it('has bench variants on legs from 100 to 250, the tallest that keep the base at 450, all clean', () => {
-    const variants = bedModule.benchVariants().filter(([, p]) => p.legs === 'legs')
+    const variants = benchBeds().filter(([, p]) => p.legs === 'legs')
     expect(variants.map(([, p]) => p.legHeight)).toEqual(expect.arrayContaining([100, 150, 250]))
     const problems = variants.flatMap(([name, plan]) => {
       const { design, notes } = buildBed(plan, testCatalog)
@@ -351,7 +352,7 @@ describe('the trim and the drawer fronts', () => {
   const drawn = (drawers: Partial<BedPlan['drawers']>, p: Partial<BedPlan> = {}) => bed({ drawers: { side: 'left', count: 3, position: 'center', ...drawers }, headboard: { style: 'plain', height: 1100, depth: 0, shelves: 0 }, ...p })
 
   it('builds every new bench variant valid, with nothing to warn about and nothing to say', () => {
-    const problems = bedModule.benchVariants().flatMap(([name, plan]) => {
+    const problems = benchBeds().flatMap(([name, plan]) => {
       const { design, notes } = buildBed(plan, testCatalog)
       const a = analyze(design, testCatalog)
       return [...(FurniturePlan.safeParse(plan).success ? [] : ['rejected']), ...notes.filter((n) => !/^Muesca|^Esquinas de dedos|^Brazos con el frente|^Patas cónicas|^Base de \d+ tablillas/.test(n)), ...(a.valid ? [...a.findings, ...a.warnings].map((f) => f.message) : [a.errors[0].message])].map((m) => `${name}: ${m}`)

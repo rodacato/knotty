@@ -4,8 +4,8 @@ import { analyze } from '../domain/checks/analysis'
 import type { Requirement } from '../domain/checks/requirements/requirements'
 import { acceptFinding } from '../domain/checks/structure/accepted'
 import type { Operation } from '../domain/editing/operations/schema'
+import { benchTables } from '../../bench/variants'
 import { testCatalog } from '../domain/furniture/fixtures/catalog.test-util'
-import { MODULES } from '../domain/furniture/modules/plan'
 import type { TablePlan } from '../domain/furniture/modules/table'
 import { currentDesign, type DesignState } from '../domain/session/state'
 import { buildContext, buildPlanContext } from './context'
@@ -13,7 +13,7 @@ import { createUseCases } from './useCases'
 
 const useCases = createUseCases({ llm: () => createSimulated(0), catalog: testCatalog, repository: { load: () => null, save: () => {}, clear: () => {} }, now: () => '2026-10-08T00:00:00Z', newId: () => 'context' })
 const opened = (plan: TablePlan): DesignState => useCases.openExample({ name: plan.name, plan, notes: '' })
-const desk = new Map(MODULES.table.benchVariants()).get('escritorio')!
+const desk = new Map(benchTables()).get('escritorio')!
 const state = opened(desk)
 const lowDesk = opened({ ...desk, dimensions: { ...desk.dimensions, height: 700 } })
 const space = (limits: Partial<Requirement>): Requirement => ({ id: 'space', text: 'Mi espacio.', type: 'space', axis: 'x', min: null, max: null, ...limits })

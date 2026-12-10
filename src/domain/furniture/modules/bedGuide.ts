@@ -1,6 +1,6 @@
 import { isDrawerPart, type Design } from '../../design/schema'
 import { noReference } from '../../sources'
-import type { BedPlan } from './bed'
+import type { BedPlan } from './bed/schema'
 import { knockDown, levelled, sequence, step, type GuidePhase } from './guide'
 
 const bedSequence = noReference('Knotty’s assembly order for its bed module: frame and supporting rails before the platform; verify the dry assembly and hardware access')

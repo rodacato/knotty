@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSimulated } from '../../adapters/llm/simulated/simulated'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
-import { MODULES } from '../../domain/furniture/modules/plan'
+import { benchBeds } from '../../../bench/variants'
 import type { BedPlan } from '../../domain/furniture/modules/bed'
 import { DesignState } from '../../domain/session/state'
 import type { DesignRepository } from '../../ports/DesignRepository'
@@ -14,7 +14,7 @@ const memory = (): DesignRepository & { saved: () => DesignState | null } => {
 }
 
 describe('«Ahorrar material» in a session', () => {
-  const bed = MODULES.bed.benchVariants().find(([n]) => n === 'queen, cabecera lisa, cajones de los dos lados hacia el pie')![1]
+  const bed = benchBeds().find(([n]) => n === 'queen, cabecera lisa, cajones de los dos lados hacia el pie')![1]
 
   it('keeps the locks with the design, saved, and the search honors them', () => {
     const repository = memory()

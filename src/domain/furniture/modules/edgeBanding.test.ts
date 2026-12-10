@@ -5,7 +5,8 @@ import type { Operation } from '../../editing/operations/schema'
 import { estimatePurchase } from '../../estimate/purchase'
 import { testCatalog } from '../fixtures/catalog.test-util'
 import { testReferences } from '../fixtures/references.test-util'
-import { buildPlan, describePlanChanges, FurniturePlan, MODULES } from './plan'
+import { benchVariantsOf } from '../../../../bench/variants'
+import { buildPlan, describePlanChanges, FurniturePlan } from './plan'
 import { rebuildFromPlan } from './rebuild'
 
 const IN_SIGHT = {
@@ -15,7 +16,7 @@ const IN_SIGHT = {
   shoeRack: 'con puertas, cantos a la vista',
 } as const
 
-const variant = (kind: keyof typeof IN_SIGHT) => (MODULES[kind].benchVariants() as [string, FurniturePlan][]).find(([name]) => name === IN_SIGHT[kind])![1]
+const variant = (kind: keyof typeof IN_SIGHT) => (benchVariantsOf(kind) as [string, FurniturePlan][]).find(([name]) => name === IN_SIGHT[kind])![1]
 const unbanded = (design: Design) => ({ ...design, pieces: design.pieces.map((p) => ({ ...p, edges: [] })) })
 const bandedIds = (design: Design) => design.pieces.filter((p) => p.edges.length).map((p) => p.id)
 const checked = (design: Design) => {

@@ -3,10 +3,10 @@ import { createSimulated } from '../../adapters/llm/simulated/simulated'
 import { createBundledReferences } from '../../adapters/references/store'
 import { exampleOf } from '../../domain/furniture/examples'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
-import type { BedPlan } from '../../domain/furniture/modules/bed'
+import { allBenchVariants, benchBeds } from '../../../bench/variants'
 import type { CabinetPlan } from '../../domain/furniture/modules/cabinet'
 import { splitCell, type CellPath } from '../../domain/furniture/modules/cabinetCells'
-import { buildPlan, builtAsAsked, MODULES, type FurniturePlan } from '../../domain/furniture/modules/plan'
+import { buildPlan, builtAsAsked, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import type { TablePlan } from '../../domain/furniture/modules/table'
 import { currentDesign } from '../../domain/session/state'
 import { answerWith, type LLMProvider, type PlanAdjustment, type PlanAdjustRequest } from '../../ports/LLMProvider'
@@ -49,7 +49,7 @@ describe('a plan is built as asked', () => {
   it('holds for every shipped ficha and every bench variant, and not for one whose drawer no longer fits', () => {
     const plans = store.all().flatMap((r) => (r.plan ? [r.plan] : []))
     expect(plans).toHaveLength(61)
-    for (const plan of [...plans, ...Object.values(MODULES).flatMap((m) => m.benchVariants().map(([, p]) => p as FurniturePlan))]) expect(builtAsAsked(plan, buildPlan(plan, testCatalog).design)).toBeNull()
+    for (const plan of [...plans, ...allBenchVariants().map(({ plan }) => plan)]) expect(builtAsAsked(plan, buildPlan(plan, testCatalog).design)).toBeNull()
     const low = split(store.latest('GN-APA-01')!.plan!, [1, 1])
     expect(builtAsAsked(low, buildPlan(low, testCatalog).design)).toBe('Solo caben 0 de 2 cajones en esos huecos.')
   })
@@ -73,7 +73,7 @@ describe('a plan is built as asked', () => {
     const desk: TablePlan = { kind: 'table', use: 'desk', name: 'Escritorio', material: 'T18', dimensions: { width: 1300, height: 760, depth: 600 }, overhang: 0, shelf: false, pedestal: { side: 'left', drawers: 4 }, legs: 'panel' }
     expect(useCases.previewPlan(initial, desk).ok).toBe(true)
     expect(useCases.previewPlan(initial, { ...desk, dimensions: { ...desk.dimensions, height: 500 } })).toEqual({ ok: false, message: 'Solo caben 0 de 4 cajones en esa cajonera. No cupieron: Cajón 1, Cajón 2, Cajón 3, Cajón 4. El hueco de 384 × 89 mm es muy chico para un cajón.' })
-    const bed = MODULES.bed.benchVariants().map(([, p]) => p).find((p) => p.drawers.side === 'left' && p.drawers.count === 3) as BedPlan
+    const bed = benchBeds().map(([, p]) => p).find((p) => p.drawers.side === 'left' && p.drawers.count === 3)!
     expect(useCases.previewPlan(initial, bed).ok).toBe(true)
     expect(useCases.previewPlan(initial, { ...bed, height: 150 })).toEqual({ ok: false, message: expect.stringMatching(/^Solo caben 0 de 3 cajones bajo esa cama\. No cup(o|ieron): /) })
   })

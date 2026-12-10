@@ -1,6 +1,6 @@
 import { lifts, slides } from '../../design/doors'
 import { isDrawerPart, type Design, type Piece } from '../../design/schema'
-import type { CabinetPlan } from './cabinet'
+import type { CabinetPlan } from './cabinet/schema'
 import { anchored, knockDown, levelled, sequence, step, type GuidePhase } from './guide'
 
 // The order a cabinet goes together in, phase by phase: the sequence of fabricacion-y-armado.md §3, with what this cabinet has and nothing it does not.

@@ -8,7 +8,7 @@ import { defaultParallel, runCompare } from '../bench/run'
 import { createTelemetry } from '../shared/telemetry'
 
 // Runs the bench's fixed cases against each model and grades them with Knotty's own checks. Run by hand: npm run compare.
-// The same cases and grading live in the app's hidden bench (application/bench).
+// The same cases and grading live in bench/.
 
 const telemetry = createTelemetry()
 telemetry.install()
