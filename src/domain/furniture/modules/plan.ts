@@ -16,7 +16,7 @@ export type FurnitureKind = FurniturePlan['kind']
 export type PlanOf<K extends FurnitureKind> = Extract<FurniturePlan, { kind: K }>
 
 const RAW_MODULES = { bed: bedModule, table: tableModule, shoeRack: shoeRackModule, cabinet: cabinetModule } satisfies Record<FurnitureKind, unknown>
-type ExpertOf<K extends FurnitureKind> = (typeof RAW_MODULES)[K] extends FurnitureModule<PlanOf<K>, infer E> ? E : PlanOf<K>
+export type ExpertOf<K extends FurnitureKind> = (typeof RAW_MODULES)[K] extends FurnitureModule<PlanOf<K>, infer E> ? E : PlanOf<K>
 
 /** One module per kind, in the order the bench shows them; the type fails to compile if a kind has none. */
 export const MODULES: { [K in FurnitureKind]: FurnitureModule<PlanOf<K>, ExpertOf<K>> } = RAW_MODULES

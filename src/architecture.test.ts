@@ -108,7 +108,7 @@ function stripNonCode(code: string): string {
   return out
 }
 
-const BROWSER_GLOBAL = /\b(window|document|localStorage|fetch)\b/
+const BROWSER_GLOBAL = /\b(window|document|localStorage|fetch|globalThis)\b/
 
 describe('architecture', () => {
   for (const [name, rule] of Object.entries(ALLOWED)) {
@@ -178,6 +178,7 @@ describe('architecture', () => {
     expect(BROWSER_GLOBAL.test(stripNonCode('const s = `prefix ${fetch("/api")} suffix`'))).toBe(true)
     expect(BROWSER_GLOBAL.test(stripNonCode('const s = `outer ${`inner ${window.innerWidth}`} document`'))).toBe(true)
     expect(BROWSER_GLOBAL.test(stripNonCode('const s = `${({ a: 1 }).a} window`'))).toBe(false)
+    expect(BROWSER_GLOBAL.test(stripNonCode('globalThis["fetch"](url)'))).toBe(true)
     expect(BROWSER_GLOBAL.test(stripNonCode('const n = a / b / window.devicePixelRatio'))).toBe(true)
   })
 
