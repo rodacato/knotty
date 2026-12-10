@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Plus, Trash } from '@phosphor-icons/react'
 import { Button } from '../system/components'
 import { Field, Input, Select } from '../system/Field'
-import { openingProblem, rectOf, validSpace, WALLS, type Item, type Layout, type Opening } from './layout'
+import { openingProblem, rectOf, validSpace, WALLS, type Item, type Layout, type Opening } from '../../domain/furniture/room/layout'
 import { useRoom } from './store'
 
 /** A ruled fold of «Mi espacio» or «Mueble»: square, with its name in condensed capitals. */

@@ -3,7 +3,7 @@ import { currentDesign, type DesignState } from '../../domain/session/state'
 import { exampleDesign, type Base, type Example } from '../../domain/furniture/examples'
 import type { Catalog } from '../../domain/materials/catalog'
 import type { Room } from '../../domain/furniture/references'
-import type { FurnitureSource } from './layout'
+import type { FurnitureSource } from '../../domain/furniture/room/layout'
 
 export function baseSource(base: Base, catalog: Catalog, example: Example = base): FurnitureSource {
   return {

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { WALL_CABINET_MOUNT_HEIGHT } from '../../domain/checks/typology/constraints'
-import { exampleLayout, freePosition, keptInside, nextTurn, openingProblem, WALLS, snapPosition, type FurnitureSource, type Item, type Layout, type Opening, type Space } from './layout'
+import { exampleLayout, freePosition, keptInside, nextTurn, openingProblem, WALLS, snapPosition, type FurnitureSource, type Item, type Layout, type Opening, type Space } from '../../domain/furniture/room/layout'
 
 interface RoomStore {
   layout: Layout | null

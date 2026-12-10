@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { Button } from '../system/components'
 import { useRoom } from './store'
 import { materialById } from '../../domain/materials/catalog'
-import type { FurnitureSource } from './layout'
+import type { FurnitureSource } from '../../domain/furniture/room/layout'
 
 /** `round`: an icon only, for the Studio's scene, where the pill would take the slot of the next step (UI-90). */
 export function RoomLauncher({ source, className, disabled = false, round = false }: { source: FurnitureSource; className?: string; disabled?: boolean; round?: boolean }) {
