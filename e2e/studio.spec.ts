@@ -69,7 +69,7 @@ test.describe('the spotlight', () => {
     await pickShoeRack(page)
 
     const dialog = page.getByRole('dialog', { name: '¿Cambiar a Zapatera?' })
-    await expect(dialog.getByRole('button', { name: 'Descargar y cambiar' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Descargar mi diseño' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Conservar' }).click()
     // «Conservar» goes back to the search, still open, to pick something else.
     await expect(page.getByRole('combobox', { name: 'Buscar un mueble' })).toBeFocused()
@@ -80,5 +80,26 @@ test.describe('the spotlight', () => {
     await pickShoeRack(page)
     await dialog.getByRole('button', { name: 'Cambiar', exact: true }).click()
     await expect(studioTitle(page)).toHaveText('Zapatera')
+  })
+})
+
+test.describe('when the browser refuses downloads', () => {
+  test.use({ acceptDownloads: false })
+
+  test('a backup attempt leaves the edited session available after reload', async ({ page }) => {
+    await openInStudio(page, 'Librero abierto')
+    await ask(page, 'Hazlo de 120 cm de ancho')
+    await expect(studioMeasures(page)).toContainText('120 cm de ancho')
+    await page.getByRole('button', { name: 'Más opciones' }).click()
+    await page.getByRole('button', { name: 'Nuevo diseño' }).click()
+    const dialog = page.getByRole('dialog', { name: '¿Empezar un diseño nuevo?' })
+    const download = page.waitForEvent('download')
+    await dialog.getByRole('button', { name: 'Descargar mi diseño' }).click()
+    expect(await (await download).failure()).toBeTruthy()
+    await expect(dialog.getByRole('status')).toContainText('Verifica')
+    await expect(dialog.getByRole('button', { name: 'Empezar de cero' })).toBeVisible()
+    await page.reload()
+    await expect(studioMeasures(page)).toContainText('120 cm de ancho')
+    await expect(page.getByRole('button', { name: /^Versión 2/ })).toBeVisible()
   })
 })

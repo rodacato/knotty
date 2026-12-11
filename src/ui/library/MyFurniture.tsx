@@ -257,7 +257,7 @@ export function MyFurniture() {
                     )}
                     {doing?.place === place && doing.what === 'open' && (
                       <Confirm note={LOSS_NOTE[doing.loss]} onCancel={done}>
-                        {doing.loss === 'design' && <DownloadFirst then={() => void show(place)}>Descargar y abrir</DownloadFirst>}
+                        {doing.loss === 'design' && <DownloadFirst />}
                         <Button variant="danger" onClick={() => void show(place)}>
                           Abrir
                         </Button>

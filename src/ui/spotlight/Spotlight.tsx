@@ -49,7 +49,7 @@ function Question({ name, again, note, download, onKeep, onSwap }: { name: strin
         <Button variant="secondary" autoFocus onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={onKeep}>
           Conservar
         </Button>
-        {download && <DownloadFirst then={onSwap}>{again ? 'Descargar y empezar' : 'Descargar y cambiar'}</DownloadFirst>}
+        {download && <DownloadFirst />}
         <Button variant="danger" onClick={onSwap}>
           {again ? 'Empezar de nuevo' : 'Cambiar'}
         </Button>

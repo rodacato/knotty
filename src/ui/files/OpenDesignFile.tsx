@@ -67,7 +67,7 @@ export function OpenDesignFile({ className = '' }: { className?: string }) {
               <Dialog.Close asChild>
                 <Button variant="secondary">Conservar</Button>
               </Dialog.Close>
-              {asking?.loss === 'design' && <DownloadFirst then={open}>Descargar y abrir</DownloadFirst>}
+              {asking?.loss === 'design' && <DownloadFirst />}
               <Button variant="danger" onClick={open}>
                 Abrir
               </Button>

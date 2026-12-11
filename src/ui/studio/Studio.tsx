@@ -204,7 +204,7 @@ function ConfirmNew({ children }: { children: ReactNode }) {
             <Dialog.Close asChild>
               <Button variant="ghost">Conservar</Button>
             </Dialog.Close>
-            <DownloadFirst then={newDesign}>Descargar y empezar</DownloadFirst>
+            <DownloadFirst />
             <Button variant="danger" onClick={newDesign}>
               Empezar de cero
             </Button>
