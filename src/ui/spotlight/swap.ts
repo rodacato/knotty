@@ -26,7 +26,7 @@ export function swapLoss(phase: Phase, state: DesignState | null, saved = false)
 export const lossOf = (s: Pick<Store, 'phase' | 'state' | 'services'>) => swapLoss(s.phase, s.state, s.services?.library.current().saved)
 
 export const LOSS_NOTE: Record<SwapLoss, string> = {
-  design: 'Se borran este diseño, su historial y la conversación. Guárdalo en «Mis muebles» o descárgalo antes si lo quieres conservar.',
+  design: 'Se borran este diseño, su historial y la conversación. Guárdalo en «Mis muebles» o descárgalo antes de continuar. El archivo incluye la conversación y las miniaturas de tus fotos.',
   capture: 'Se pierde lo que llevas escrito y las fotos que subiste.',
   analyzing: 'El experto está diseñando tu mueble: se cancela y se pierde.',
 }

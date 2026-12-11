@@ -478,7 +478,7 @@ export function Room() {
                   <Dialog.Close asChild>
                     <Button variant="secondary">Conservar el actual</Button>
                   </Dialog.Close>
-                  {confirming === 'design' && <DownloadFirst then={build}>Descargar y abrir</DownloadFirst>}
+                  {confirming === 'design' && <DownloadFirst />}
                   <Button variant="danger" onClick={build}>
                     Abrir este mueble
                   </Button>
