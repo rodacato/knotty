@@ -1,5 +1,5 @@
 import type { JointGroupId } from '../../editing/joints/choice'
-import type { Piece } from '../../design/schema'
+import { overallSize, type Piece } from '../../design/schema'
 
 // The parts of a piece of furniture (UI-39): the list in the panel, and what touching a piece of it opens, with the choices and joints that shape each.
 
@@ -48,8 +48,7 @@ export const sizePart = <P extends { dimensions: { width: number; height: number
   side: 'outside',
   fields: ['dimensions.height', 'dimensions.width', 'dimensions.depth'],
   joints: [],
-  // The order the header's measures use (alto × ancho × fondo), so the closed step fits on its line.
-  summary: ({ dimensions: d }) => `${d.height} × ${d.width} × ${d.depth} mm`,
+  summary: ({ dimensions }) => overallSize(dimensions),
 })
 
 export const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`

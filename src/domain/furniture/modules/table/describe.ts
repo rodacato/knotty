@@ -1,3 +1,4 @@
+import { overallSize } from '../../../design/schema'
 import { describeAssembly } from '../assembly'
 import { lower } from '../common'
 import { describeEdgeBanding } from '../edgeBanding'
@@ -9,7 +10,7 @@ export function describeTableChanges(before: TablePlan, after: TablePlan): strin
   if (before.use !== after.use) changes.push(`ahora ${lower(TABLE_LABELS.use[after.use].name)}`)
   else if (before.name !== after.name) changes.push(`se llama «${after.name}»`)
   const [a, b] = [before.dimensions, after.dimensions]
-  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${b.height} × ${b.width} × ${b.depth} mm`)
+  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${overallSize(b)}`)
   if (before.material !== after.material) changes.push(`material ${after.material}`)
   if (before.overhang !== after.overhang) changes.push(after.overhang ? `cubierta que sobresale ${after.overhang} mm` : 'costados a la orilla')
   if ((before.corners ?? 'square') !== (after.corners ?? 'square')) changes.push(TABLE_LABELS.corners[after.corners ?? 'square'].phrase)

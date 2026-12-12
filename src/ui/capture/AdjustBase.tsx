@@ -114,7 +114,7 @@ export function AdjustBase({ base }: { base: Base }) {
       <div className="hidden md:block">
         <AppHeader />
       </div>
-      <header className="flex items-center justify-between px-3 py-1 md:hidden">
+      <header className="ink-band flex items-center justify-between px-3 py-1 md:hidden">
         <button type="button" onClick={closeAdjust} className="inline-flex min-h-11 items-center gap-2 px-2 font-display text-base font-semibold text-graphite uppercase">
           <ArrowLeft weight="bold" className="size-5" /> Catálogo
         </button>

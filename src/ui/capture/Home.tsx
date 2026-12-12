@@ -91,18 +91,6 @@ function usePinned() {
   return { mark, pinned }
 }
 
-function useInView() {
-  const target = useRef<HTMLDivElement>(null)
-  const [inView, setInView] = useState(false)
-  useEffect(() => {
-    if (!target.current) return
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting))
-    observer.observe(target.current)
-    return () => observer.disconnect()
-  }, [])
-  return { target, inView }
-}
-
 /** Where the list was when a base was opened, so coming back lands on the same card. */
 let leftAt = 0
 
@@ -134,15 +122,14 @@ export function Home() {
     leftAt = window.scrollY
     adjustBase(base)
   }
-  const { target: door, inView: doorInView } = useInView()
   const columns = useColumns()
   const shapes = useMemo(() => new Map(cards.map((c) => [c.base.id, c.boxes ? (({ width, height }) => shapeOf(width, height))(sketch(c.boxes)) : ('square' as const)])), [cards])
   const plates = useMemo(() => packPlates(shown.map((c) => shapes.get(c.base.id) ?? 'square'), columns), [shown, shapes, columns])
   // Outlined in ink like the site's buttons; `!` because the system button sets its own fill, border and size.
-  const outlined = 'min-h-12 gap-2 border-2! border-graphite! bg-bone! px-5! font-display text-lg! font-semibold text-graphite! uppercase hover:bg-kraft! whitespace-nowrap max-md:flex-1 max-md:px-2! max-md:text-base!'
+  const outlined = 'min-h-12 gap-2 border-2! border-graphite! bg-bone! px-5! font-display text-lg! font-semibold text-graphite! uppercase hover:bg-kraft! max-md:flex-1 max-md:basis-32 max-md:px-1! max-md:text-base! max-md:leading-tight md:whitespace-nowrap'
   const actions = (
     <>
-      {saved && <Button className={outlined} onClick={resumeDesign}>Continuar mi diseño <ArrowRight aria-hidden /></Button>}
+      {saved && <Button className={`${outlined} max-md:basis-full!`} onClick={resumeDesign}>Continuar mi diseño <ArrowRight aria-hidden /></Button>}
       {library.available && (
         <Button className={outlined} onClick={() => openLibrary(true)}>
           <FloppyDisk aria-hidden /> Mis muebles
@@ -154,7 +141,7 @@ export function Home() {
   return (
     <div className="flex min-h-full flex-col">
       <AppHeader action={{ label: 'Crear un diseño', onClick: startCapture }} />
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-10 px-5 pt-5 pb-24 md:px-8 md:pt-6 md:pb-8">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-10 px-5 pt-5 pb-8 md:px-8 md:pt-6">
         <section className="flex flex-col gap-4" aria-labelledby="home-title">
           <div className="flex flex-col gap-1">
             {/* The site's eyebrow: condensed, over a heavy rule. */}
@@ -165,12 +152,17 @@ export function Home() {
             <p className="mt-1 text-lg md:text-xl">Elige una base de triplay y ajusta sus medidas, acabado y armado. Puedes empezar sin conectar un experto.</p>
           </div>
           {/* On a phone the actions stay above the search, so what pins to the top is only the search and the rooms. */}
-          <div className="flex gap-3 md:hidden">{actions}</div>
+          <div className="flex flex-wrap gap-2 md:hidden">
+            {actions}
+            <Button variant="primary" className="min-h-12 basis-full" onClick={startCapture}>
+              <Plus weight="bold" aria-hidden /> Crear un diseño
+            </Button>
+          </div>
           <div ref={mark} />
           <div className={`sticky top-0 z-10 -mx-5 -mt-4 flex flex-col gap-3 px-5 py-3 md:-mx-8 md:px-8 ${pinned ? 'border-b-2 border-graphite bg-bone' : ''}`}>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-              <div className="flex gap-3 max-md:hidden">{actions}</div>
-              <Field label="Buscar en el catálogo" hiddenLabel className="md:flex-1">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap gap-3 max-md:hidden">{actions}</div>
+              <Field label="Buscar en el catálogo" hiddenLabel className="min-w-0 flex-1 md:min-w-60">
                 <Input type="search" className="md:min-h-12 md:text-lg" placeholder="Nombre, cuarto, estilo o código" value={query.text} onChange={(e) => browse({ text: e.target.value })} />
               </Field>
             </div>
@@ -191,19 +183,8 @@ export function Home() {
             </p>
           )}
         </section>
-        <div ref={door}>
-          <OwnDoor connected={connected} onOpen={startCapture} />
-        </div>
+        <OwnDoor connected={connected} onOpen={startCapture} />
       </main>
-      {/* On a phone the masthead has no room for the action, so it floats, printed square in ink. */}
-      <button
-        type="button"
-        inert={doorInView}
-        className={`fixed right-4 bottom-4 z-20 inline-flex min-h-14 items-center gap-2 border-2 border-bone bg-graphite px-6 font-display text-lg font-semibold text-bone uppercase transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden ${doorInView ? 'opacity-0' : ''}`}
-        onClick={startCapture}
-      >
-        <Plus weight="bold" aria-hidden /> Crear un diseño
-      </button>
       <AppFooter />
     </div>
   )

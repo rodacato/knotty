@@ -172,3 +172,6 @@ export type Design = z.infer<typeof Design>
 export const DIMENSION_OF_AXIS: Record<Axis, keyof Dimensions> = { x: 'width', y: 'height', z: 'depth' }
 /** Each dimension as the person names it, for messages. */
 export const DIMENSION_LABEL: Record<keyof Dimensions, string> = { width: 'ancho', height: 'alto', depth: 'fondo' }
+
+/** Overall dimensions follow the catalog and the space form. Cut lists use their own length and width. */
+export const overallSize = ({ width, depth, height }: Dimensions) => `${width} × ${depth} × ${height} mm`

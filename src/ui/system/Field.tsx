@@ -7,7 +7,7 @@ import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, Textare
 type Size = 'md' | 'sm'
 
 // A ruled box of a printed form (UI-93): square, ink edge.
-const FRAME = 'border-2 bg-bone text-base text-graphite outline-none transition focus:border-focus focus-within:border-focus disabled:opacity-60 has-disabled:opacity-60'
+const FRAME = 'border-2 bg-bone text-base text-graphite transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus disabled:opacity-60 has-disabled:opacity-60'
 const PLACEHOLDER = 'placeholder:text-graphite-2'
 const HEIGHT: Record<Size, string> = { md: 'min-h-11 px-3', sm: 'min-h-8 px-2' }
 // An invalid box keeps its ink and gains the heavy left bar of a warning (UI-93): never a second colour.

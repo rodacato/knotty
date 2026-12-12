@@ -417,8 +417,8 @@ describe('parseIntent', () => {
   })
 
   const together: [string, PlanName, string[]][] = [
-    ['mide 1.80 x 90 x 35', 'bookcase', ['Hazlo de 180 cm de alto, 90 cm de ancho y 35 cm de fondo', 'Hazlo de 180 cm de ancho, 90 cm de alto y 35 cm de fondo']],
-    ['180x90x35 cm', 'bookcase', ['Hazlo de 180 cm de alto, 90 cm de ancho y 35 cm de fondo', 'Hazlo de 180 cm de ancho, 90 cm de alto y 35 cm de fondo']],
+    ['mide 1.80 x 90 x 35', 'bookcase', ['Hazlo de 180 cm de ancho, 90 cm de fondo y 35 cm de alto', 'Hazlo de 180 cm de alto, 90 cm de ancho y 35 cm de fondo', 'Hazlo de 180 cm de ancho, 90 cm de alto y 35 cm de fondo']],
+    ['180x90x35 cm', 'bookcase', ['Hazlo de 180 cm de ancho, 90 cm de fondo y 35 cm de alto', 'Hazlo de 180 cm de alto, 90 cm de ancho y 35 cm de fondo', 'Hazlo de 180 cm de ancho, 90 cm de alto y 35 cm de fondo']],
     ['de 1,80 por 60', 'bookcase', ['Hazlo de 180 cm de alto y 60 cm de ancho', 'Hazlo de 180 cm de ancho y 60 cm de alto']],
     ['de 1.60 x 90', 'dining', ['Hazlo de 160 cm de largo y 90 cm de fondo', 'Hazlo de 160 cm de fondo y 90 cm de largo']],
     ['1.60 x 0.90 x 0.75', 'dining', ['Hazlo de 160 cm de alto, 90 cm de largo y 75 cm de fondo', 'Hazlo de 160 cm de largo, 90 cm de fondo y 75 cm de alto']],
@@ -484,7 +484,7 @@ describe('answerQuestion', () => {
     expect(answerQuestion('cost', design, testCatalog, plans.bookcase)).toMatch(/^Unos \$[\d,]+: \$[\d,]+ de triplay \(\d+ hojas\) y \$[\d,]+ de herrajes, cubrecanto\. Son precios de referencia/)
   })
   it('says the measures, or the module note when they come from the plan', () => {
-    expect(answerQuestion('measures', design, testCatalog, plans.bookcase)).toBe('Mide 1800 × 550 × 300 mm (alto, ancho, fondo): 180 cm de alto, 55 cm de ancho y 30 cm de fondo.')
+    expect(answerQuestion('measures', design, testCatalog, plans.bookcase)).toBe('Mide 550 × 300 × 1800 mm (ancho, fondo, alto): 55 cm de ancho, 30 cm de fondo y 180 cm de alto.')
     expect(answerQuestion('measures', buildPlan(plans.bed, testCatalog).design, testCatalog, plans.bed)).toMatch(/^Las medidas salen del colchón individual/)
   })
 })

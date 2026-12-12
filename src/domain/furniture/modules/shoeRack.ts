@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DIMENSION_OF_AXIS, Pulls, type Design, type Load } from '../../design/schema'
+import { DIMENSION_OF_AXIS, overallSize, Pulls, type Design, type Load } from '../../design/schema'
 import { materialById, type Catalog } from '../../materials/catalog'
 import { stiffness } from '../../materials/grades'
 import type { Cell } from '../reading/reading'
@@ -139,7 +139,7 @@ export function buildShoeRack(plan: ShoeRackPlan, catalog: Catalog): { design: D
 function describeShoeRackChanges(before: ShoeRackPlan, after: ShoeRackPlan): string[] {
   const changes: string[] = []
   const [a, b] = [before.dimensions, after.dimensions]
-  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${b.height} × ${b.width} × ${b.depth} mm`)
+  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${overallSize(b)}`)
   if (before.material !== after.material) changes.push(`material ${after.material}`)
   if (before.levels !== after.levels) changes.push(`${after.levels} ${after.levels === 1 ? 'nivel' : 'niveles'}`)
   if (before.bootLevel !== after.bootLevel) changes.push(after.bootLevel ? 'nivel para botas abajo' : 'sin nivel para botas')

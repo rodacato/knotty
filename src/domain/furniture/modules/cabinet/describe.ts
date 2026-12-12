@@ -1,5 +1,5 @@
 import { lifts } from '../../../design/doors'
-import type { Design } from '../../../design/schema'
+import { overallSize, type Design } from '../../../design/schema'
 import { describeAssembly } from '../assembly'
 import { drawersShort, lower } from '../common'
 import { describeEdgeBanding } from '../edgeBanding'
@@ -16,7 +16,7 @@ export function describeCabinetChanges(before: CabinetPlan, after: CabinetPlan):
   const changes: string[] = []
   const a = before.dimensions
   const b = after.dimensions
-  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${b.height} × ${b.width} × ${b.depth} mm`)
+  if (a.height !== b.height || a.width !== b.width || a.depth !== b.depth) changes.push(`medidas ${overallSize(b)}`)
   if (before.material !== after.material) changes.push(`material ${after.material}`)
   if (before.base !== after.base) changes.push(CABINET_LABELS.base[after.base].phrase)
   if (after.base === 'kick' && (before.kick ?? 'low') !== (after.kick ?? 'low')) changes.push(CABINET_LABELS.kick[after.kick ?? 'low'].phrase)

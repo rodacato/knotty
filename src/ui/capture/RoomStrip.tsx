@@ -16,7 +16,7 @@ export function RoomStrip({ chips, chosen, onChoose }: { chips: { room: Choice; 
               aria-pressed={active}
               onClick={() => onChoose(room)}
               className={`flex min-h-12 flex-1 shrink-0 items-baseline justify-center gap-2 border-graphite px-4 py-3 font-display text-lg font-semibold uppercase whitespace-nowrap not-first:border-l-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus md:text-lg ${
-                active ? 'bg-graphite text-bone' : 'bg-bone text-graphite hover:bg-kraft'
+                active ? 'bg-graphite text-bone focus-visible:outline-bone!' : 'bg-bone text-graphite hover:bg-kraft'
               }`}
             >
               {/* Like the Studio's step tabs: the name in condensed capitals, the figure in mono. */}

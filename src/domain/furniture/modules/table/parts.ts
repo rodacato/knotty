@@ -12,7 +12,7 @@ export const TABLE_PARTS: Parts<TablePlan> = {
       side: 'outside',
       fields: ['use', 'dimensions.height', 'dimensions.width', 'dimensions.depth'],
       joints: [],
-      summary: ({ use, dimensions: d }) => `${TABLE_LABELS.use[use].name}, ${d.height} de alto × ${d.width} de largo × ${d.depth} de fondo`,
+      summary: ({ use, dimensions: d }) => `${TABLE_LABELS.use[use].name}, ${d.width} de largo × ${d.depth} de fondo × ${d.height} de alto`,
     },
     woodPart(),
     assemblyPart(),
