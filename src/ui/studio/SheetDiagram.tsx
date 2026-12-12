@@ -21,6 +21,15 @@ export function Cota({ label, vertical = false }: { label: string; vertical?: bo
   )
 }
 
+type Cut = MaterialLayout['sheets'][number]['placed'][number]
+
+export const cutSize = (cut: Cut) => `${Math.round(cut.rotated ? cut.h : cut.w)} × ${Math.round(cut.rotated ? cut.w : cut.h)}`
+
+function cutName(cut: Cut, numbers: Map<string, number>) {
+  const number = numbers.get(cut.id)
+  return number ? `${number}. ${cut.name}` : cut.name
+}
+
 type Props = {
   a: MaterialLayout
   index: number
@@ -34,12 +43,13 @@ type Props = {
 /** A sheet's layout as in a drawing (UI-93): its two dimensions, pieces in wood, everything else hatched in ink, and the chosen piece hatched black. */
 export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Props) {
   const sheet = a.sheets[index]
+  const selected = onChoose && sheet.placed.find((piece) => piece.id === chosen)
   const trim = (a.sheet.length - a.usable.length) / 2
   const pattern = `rayado-${a.material}-${index}`
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-col gap-0.5">
-        <span className="font-display text-2xl leading-tight font-semibold md:text-3xl">
+        <span className="font-display text-xl leading-tight font-semibold text-balance min-[360px]:text-2xl md:text-3xl">
           Hoja {index + 1} de {total} · desperdicio {percent(sheet.waste)}
         </span>
         {sheet.leftover && (
@@ -67,9 +77,9 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
         <rect width={a.sheet.length} height={a.sheet.width} fill={`url(#${pattern})`} />
         {sheet.placed.map((c) => {
           const active = chosen === c.id
-          const size = `${Math.round(c.rotated ? c.h : c.w)} × ${Math.round(c.rotated ? c.w : c.h)}`
+          const size = cutSize(c)
           const number = numbers.get(c.id)
-          const named = number ? `${number}. ${c.name}` : c.name
+          const named = cutName(c, numbers)
           const full = sheetLabels(c.w, c.h, named, size)
           // A number alone stays no larger than a name would be beside its size, so it does not outshout the named pieces.
           const alone = number && !full.name ? sheetLabels(c.w, c.h, `${number}.`, size).name : null
@@ -79,7 +89,7 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
           const control = onChoose && {
             role: 'button',
             tabIndex: 0,
-            'aria-label': `Ver ${named} en 3D · ${size} mm`,
+            'aria-label': `Ver ${named} · ${size} mm`,
             'aria-pressed': active,
             onClick: () => onChoose(c.id),
             onKeyDown: (event: KeyboardEvent) => {
@@ -113,6 +123,12 @@ export function SheetDiagram({ a, index, total, numbers, chosen, onChoose }: Pro
         })}
       </svg>
       </div>
+      {selected && (
+        <p role="status" className="flex flex-wrap items-baseline justify-between gap-x-3 border-l-8 border-graphite py-1 pl-3">
+          <span className="font-display text-xl font-semibold">{cutName(selected, numbers)}</span>
+          <span className="numerals text-base font-semibold">{cutSize(selected)} mm</span>
+        </p>
+      )}
     </figure>
   )
 }

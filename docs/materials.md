@@ -4,6 +4,8 @@ Materials is a page of its own (`studio/Checkout.tsx` with `studio/Materials.tsx
 
 On phones the review and any pending decision come before the cost. A blank price means unknown. Zero is valid. An invalid entry keeps the previous price until corrected.
 
+The next decision can be above or below the current viewport. Its heading must clear the sticky furniture band, even when the name wraps. A selected cut repeats its number, name and dimensions under its sheet so that reading it does not depend on the drawing scale (UI-95).
+
 Below it, in reading order:
 
 1. **Pending decision:** one expanded item, a remaining-decision count, source/priority explanations, and the expert request or consultation action. Arithmetic checks and workshop advice remain supporting details.

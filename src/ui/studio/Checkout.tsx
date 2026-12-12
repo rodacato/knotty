@@ -35,7 +35,7 @@ export function Checkout({ state }: { state: DesignState }) {
   return (
     <div className="min-h-dvh bg-bone">
       {/* The same black band as the Studio's header: the furniture's name leads (UI-93). */}
-      <header className="ink-band sticky top-0 z-10 flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 md:px-6 md:py-4">
+      <header id="checkout-header" className="ink-band sticky top-0 z-10 flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 md:px-6 md:py-4">
         <Button variant="ghost" className="min-h-11 min-w-11 shrink-0 px-3 font-display text-base uppercase" onClick={() => back()} aria-label="Volver al Estudio">
           <ArrowLeft weight="bold" /> <span className="max-sm:hidden">Volver al Estudio</span>
         </Button>

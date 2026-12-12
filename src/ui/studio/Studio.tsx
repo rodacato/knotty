@@ -57,15 +57,14 @@ const MODES: { id: SceneMode; name: string; Icon: Icon }[] = [
   { id: 'exploded', name: 'Armado', Icon: ArrowsOut },
 ]
 
-function useDesktop() {
-  const query = '(min-width: 768px)'
+function useMedia(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches)
   useEffect(() => {
     const m = matchMedia(query)
     const change = () => setMatches(m.matches)
     m.addEventListener('change', change)
     return () => m.removeEventListener('change', change)
-  }, [])
+  }, [query])
   return matches
 }
 
@@ -82,16 +81,16 @@ function LookBar() {
   const editing = useStore((s) => s.editing)
   return (
     <div className={pill}>
-      <label className="relative flex min-h-11 items-center gap-1.5 px-3 font-display text-base font-semibold text-graphite uppercase hover:bg-kraft focus-within:outline-2 focus-within:outline-focus">
-        <VideoCamera weight="bold" aria-hidden />
-        <select value={view} onChange={(e) => viewFrom(e.target.value as View)} aria-label="Vista de la cámara" className="appearance-none bg-transparent pr-4 uppercase outline-none">
+      <label className="relative flex min-h-11 items-center gap-1.5 px-1 @min-[390px]:px-3 font-display text-base font-semibold text-graphite uppercase hover:bg-kraft focus-within:outline-2 focus-within:outline-focus">
+        <VideoCamera weight="bold" aria-hidden className="hidden @min-[390px]:block" />
+        <select value={view} onChange={(e) => viewFrom(e.target.value as View)} aria-label="Vista de la cámara" className="appearance-none bg-transparent pr-3 uppercase outline-none @min-[390px]:pr-4">
           {VIEWS.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name}
             </option>
           ))}
         </select>
-        <CaretDown className="pointer-events-none absolute right-2.5" aria-hidden />
+        <CaretDown className="pointer-events-none absolute right-1 @min-[390px]:right-2.5" aria-hidden />
       </label>
       {!editing && (
         <>
@@ -117,7 +116,7 @@ function EditBar({ inside }: { inside: boolean }) {
     <div className={pill} role="group" aria-label="Editar">
       {sides.map(({ id, name, Icon }) => (
         <button key={id} type="button" className={`${segment(editing === id)} gap-1.5 [grid-auto-flow:column]`} onClick={() => editing !== id && edit(id)} aria-pressed={editing === id} aria-label={`Editar: ${name}`} title={`Editar: ${name}`}>
-          <Icon weight="bold" /> <span className="hidden sm:inline">{name}</span>
+          <Icon weight="bold" /> <span className="hidden @min-[560px]:inline">{name}</span>
         </button>
       ))}
     </div>
@@ -128,7 +127,7 @@ function EditBar({ inside }: { inside: boolean }) {
 function PrepareMaterials() {
   const openCheckout = useStore((s) => s.openCheckout)
   return (
-    <button type="button" className="pointer-events-auto inline-flex min-h-12 items-center gap-2 bg-action px-2 font-display text-base min-[360px]:px-4 min-[360px]:text-lg leading-none font-semibold whitespace-nowrap text-on-action uppercase transition hover:brightness-110 active:scale-[0.97] sm:px-6 sm:text-xl" onClick={() => withPageTransition('forward', () => openCheckout(true))}>
+    <button type="button" className="pointer-events-auto inline-flex min-h-12 items-center gap-2 bg-action px-2 font-display text-base @min-[360px]:px-4 @min-[360px]:text-lg leading-none font-semibold whitespace-nowrap text-on-action uppercase transition hover:brightness-110 active:scale-[0.97] @min-[560px]:px-6 @min-[560px]:text-xl" onClick={() => withPageTransition('forward', () => openCheckout(true))}>
       <Stack weight="bold" /> Preparar materiales
     </button>
   )
@@ -297,14 +296,14 @@ function Header({ state, shown, pending, overlay, editing, onOpen, onLeave }: { 
   const toExpert = () => (available ? openSettings(true) : openConnect(true))
   // With a larger font the buttons go under the title rather than squeeze it: the title's least width is in rem, so it grows with the font.
   return (
-    <header className="ink-band flex flex-wrap items-center gap-1 px-2 pt-2 sm:gap-3 sm:px-3 sm:pb-2 md:px-5">
+    <header className="ink-band flex flex-wrap items-center gap-1 px-2 pt-2 sm:gap-3 sm:px-3 sm:pb-2 xl:px-5">
       <button type="button" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2.5" onClick={goHome} aria-label="Inicio" title="Inicio: tu diseño se queda abierto">
         <Emblem className="size-7 sm:size-8" />
         <span aria-hidden className="hidden font-display text-[34px] leading-none font-semibold md:inline">Knotty</span>
       </button>
       <div className="min-w-32 flex-1 border-l-2 border-line pl-2 md:pl-3">
-        <p className="font-display text-xl leading-tight font-semibold uppercase max-sm:line-clamp-2 sm:truncate md:text-[38px] md:leading-none">{shown.name}</p>
-        <p className="numerals text-xs text-graphite-2 sm:truncate md:text-sm">
+        <p className="font-display text-xl leading-tight font-semibold uppercase max-sm:line-clamp-2 sm:truncate md:text-[28px] xl:text-[38px] md:leading-none">{shown.name}</p>
+        <p className="numerals text-xs text-graphite-2 text-pretty xl:truncate xl:text-sm">
           {summary}
           <FichaOrigin state={state} />
         </p>
@@ -374,7 +373,8 @@ export function Studio({ state }: { state: DesignState }) {
   const chosenCell = useStore((s) => s.cell)
   const chosenPart = useStore((s) => s.part)
   const draft = useStore(draftOf)
-  const desktop = useDesktop()
+  const desktop = useMedia('(min-width: 768px)')
+  const wide = useMedia('(min-width: 1024px)')
   // The plan whose cells the interior view edits: the draft's, or the one applied; none on an old version or when the expert left the plan behind.
   const source = currentPlan(state)
   const editing = draft?.plan ?? source.plan
@@ -388,7 +388,7 @@ export function Studio({ state }: { state: DesignState }) {
   const partPieces = partOpen && parts ? shown.pieces.filter((p) => parts.ofPiece(p) === partOpen.id).map((p) => p.id) : []
   const partSpec = partOpen && parts && editable ? (parts.list as PartSpec<FurniturePlan>[]).find((p) => p.id === partOpen.id) : undefined
   // From outside on a wide screen the steps run across the top (UI-93); a phone keeps them as a list in the panel.
-  const stripPlan = desktop && editingSide === 'outside' ? editable : null
+  const stripPlan = wide && editingSide === 'outside' ? editable : null
   const leave = useStore((s) => s.leave)
   // A request sent from the checkout lands here with the expert answering: the panel opens so the answer is in sight.
   const [sheet, setSheet] = useState<Sheet>(() => (useStore.getState().thinking ? 'half' : 'peek'))
@@ -435,9 +435,9 @@ export function Studio({ state }: { state: DesignState }) {
   })
 
   const scene = (
-    <div className="relative h-full min-h-0 bg-[var(--scene-bg)]">
+    <div className="relative h-full min-h-0 bg-[var(--scene-bg)] [container-type:size]">
       {geo ? (
-        <div className="h-full" role="img" aria-label={`${shown.name} en 3D: ${overallSize(shown.dimensions)} (ancho, fondo, alto), ${shown.pieces.length} piezas. La lista completa está en Materiales.`}>
+        <div className={`h-full ${editingSide ? '[@container(height<340px)]:pt-[min(2.5rem,18cqh)]' : '[@container(height<550px)]:pt-4 [@container(height<550px)]:pb-[min(4rem,20cqh)]'}`} role="img" aria-label={`${shown.name} en 3D: ${overallSize(shown.dimensions)} (ancho, fondo, alto), ${shown.pieces.length} piezas. La lista completa está en Materiales.`}>
           <SceneBoundary>
             <Scene design={shown} geo={geo} catalog={catalog} ghosts={inside ? [] : view.changes.added} marked={inside && interiorPlan ? [] : partOpen ? partPieces : view.changes.changed} markedLabel={partSpec && editable ? partName(partSpec, editable) : null} problems={view.marked} cabinet={interiorPlan} parts={parts as Parts<never> | null} />
           </SceneBoundary>
@@ -450,7 +450,7 @@ export function Studio({ state }: { state: DesignState }) {
           onNotices={() => showOverlay('notices')}
         />
       )}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2 md:inset-x-4 md:top-4">
+      <div className="pointer-events-none absolute inset-x-1 top-3 z-10 flex flex-wrap items-start justify-between gap-1 @min-[360px]:inset-x-3 @min-[360px]:gap-2 @min-[560px]:inset-x-4 @min-[560px]:top-4">
         <div className="flex flex-col items-start gap-2">
           {geo && <LookBar />}
           {!editingSide && <StatusChip statuses={statuses} />}
@@ -500,7 +500,7 @@ export function Studio({ state }: { state: DesignState }) {
           applied={editable ? source.plan : null}
           geo={currentAnalysis.geo ?? null}
           pieceSheet={view.showsPiece && geo ? <PieceSheet key={selection} design={shown} geo={geo} catalog={catalog} editable={view.editable} closable={false} /> : null}
-          mobile={!desktop}
+          exitInPanel={!wide}
           strip={!!stripPlan}
         />
       )}
@@ -556,10 +556,10 @@ export function Studio({ state }: { state: DesignState }) {
   return (
     <div className="flex h-dvh flex-col">
       <HistoryKeys />
-      <Header state={state} shown={shown} pending={board.pending.length} overlay={editingSide ? null : overlay} editing={!!editingSide} onOpen={toggleOverlay} onLeave={desktop && editingSide ? () => leave() : undefined} />
+      <Header state={state} shown={shown} pending={board.pending.length} overlay={editingSide ? null : overlay} editing={!!editingSide} onOpen={toggleOverlay} onLeave={wide && editingSide ? () => leave() : undefined} />
       <ReviewActivity compact />
       {desktop ? (
-        <div className={`grid min-h-0 flex-1 grid-cols-[1fr_minmax(360px,440px)] ${stripPlan ? 'grid-rows-[auto_minmax(0,1fr)] border-x-4 border-b-4 border-graphite' : ''}`}>
+        <div className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,40%)] lg:grid-cols-[minmax(0,1fr)_440px] ${stripPlan ? 'grid-rows-[auto_minmax(0,1fr)] border-x-4 border-b-4 border-graphite' : ''}`}>
           {stripPlan && (
             <div className="col-span-2">
               <StepStrip state={state} plan={stripPlan} />

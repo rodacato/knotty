@@ -130,7 +130,7 @@ export function VerdictCard({ verdict, design, onRequest, wall = null }: { verdi
           const why = purpose(item)
           const question = !item.request || /^[¿?]/.test(item.request.trim())
           return (
-            <div key={item.id} id={pendingId(item.id)} className={`max-w-3xl scroll-mt-20 border-2 border-graphite ${item.priority === 'high' && !item.optional ? 'border-l-8' : ''}`}><details open={open === item.id} onToggle={(event) => { if (event.currentTarget.open) { setOpen(item.id); setConfirm(null) } else setOpen((current) => current === item.id ? null : current) }}>
+            <div key={item.id} id={pendingId(item.id)} className={`max-w-3xl border-2 border-graphite ${item.priority === 'high' && !item.optional ? 'border-l-8' : ''}`}><details open={open === item.id} onToggle={(event) => { if (event.currentTarget.open) { setOpen(item.id); setConfirm(null) } else setOpen((current) => current === item.id ? null : current) }}>
               <summary ref={(element) => { if (element) summaries.current.set(item.id, element); else summaries.current.delete(item.id) }} className="min-h-11 cursor-pointer p-3 text-base marker:text-graphite md:text-lg">
                 <span className="font-medium">{item.title}</span>
                 <span className="mt-1 block pl-4 text-sm text-graphite">{choice ? REVIEW_CHOICE[choice] : why.title}</span>
