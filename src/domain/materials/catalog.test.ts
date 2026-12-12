@@ -91,6 +91,13 @@ describe('the person saved settings', () => {
     expect(applySettings(testCatalog, NO_SETTINGS)).toEqual(testCatalog)
   })
 
+  it('ignores invalid prices without losing a free item or an unknown price', () => {
+    const catalog = applySettings(testCatalog, { prices: { T18: -1000, 'screw-8x2': 0, 'drawer-slide-40': null }, layout: null })
+    expect(catalog.materials).toEqual(testCatalog.materials)
+    expect(catalog.hardware.find((item) => item.id === 'screw-8x2')?.price).toBe(0)
+    expect(catalog.hardware.find((item) => item.id === 'drawer-slide-40')?.price).toBeNull()
+  })
+
   it('a price saved for an id the catalog no longer has changes nothing', () => {
     expect(applySettings(testCatalog, { prices: { 'tornillo-8x2': 60 }, layout: null }).hardware).toEqual(testCatalog.hardware)
   })

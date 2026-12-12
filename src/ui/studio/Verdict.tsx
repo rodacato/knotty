@@ -51,14 +51,15 @@ export function ReviewGate({ stale }: { stale: boolean }) {
 }
 
 /** `cell`: set inside a ruled row, whose rules already frame it, so it drops its own left bar. */
-export function VerdictSummary({ verdict, cell = false }: { verdict: PurchaseReview; cell?: boolean }) {
+export function VerdictSummary({ verdict, cell = false, hasPending = false }: { verdict: PurchaseReview; cell?: boolean; hasPending?: boolean }) {
   const v = VERDICTS[verdict.verdict]
+  const next = hasPending ? 'Revisa lo que falta decidir antes de comprar.' : 'Confirma los materiales y consulta tu guía para construir.'
   return (
     <aside role="note" aria-label="Resultado de la revisión" className={cell ? 'flex items-start gap-3' : 'flex max-w-3xl items-start gap-3'}>
       <span className={`shrink-0 ${cell ? 'mt-0.5' : '[&>svg]:size-9 md:[&>svg]:size-11'}`}>{v.icon}</span>
       <div className="min-w-0 space-y-1">
         <h2 className={`font-display leading-tight font-semibold uppercase ${cell ? 'text-xl md:text-2xl' : 'text-3xl md:text-4xl'}`}>{v.title}</h2>
-        <p className="text-base leading-relaxed md:text-lg">{verdict.verdict === 'viable' ? 'Confirma los materiales y consulta tu guía para construir.' : verdict.verdict === 'needs-changes' ? 'Decide cómo atenderlos. La guía conserva los problemas que aún no se han corregido.' : 'No compres ni cortes con este diseño. Consulta los cambios necesarios.'}</p>
+        <p className="text-base leading-relaxed md:text-lg">{verdict.verdict === 'viable' ? next : verdict.verdict === 'needs-changes' ? 'Decide cómo atenderlos. La guía conserva los problemas que aún no se han corregido.' : 'No compres ni cortes con este diseño. Consulta los cambios necesarios.'}</p>
         {verdict.carpenter ? <details><summary className="flex min-h-11 cursor-pointer items-center text-sm underline">Leer la opinión del experto</summary><p className="pb-1 text-sm leading-relaxed">{verdict.carpenter.summary}</p></details> : <p className="text-base leading-relaxed text-graphite">{verdict.error ? `El experto no respondió: ${verdict.error} Esta revisión incluye solamente las comprobaciones de Knotty.` : 'Revisión de Knotty: medidas, estructura y cortes calculados a partir del diseño.'}</p>}
       </div>
     </aside>
@@ -113,14 +114,13 @@ export function VerdictCard({ verdict, design, onRequest, wall = null }: { verdi
     decided(item, 'requested')
     onRequest(item.request ?? `Explícame cómo resolver este pendiente: ${item.title}. ${item.detail}`)
   }
-  const total = items.length + (wall ? 1 : 0)
   const pending = undecided.length + (wall ? 1 : 0)
   return (
     <div className="flex flex-col gap-4">
       {/* What the person has to do on this page, so it heads its block like a section of the ticket (UI-93). */}
       <div role="status" className="flex flex-col gap-1 border-t-[3px] border-graphite pt-3">
-        <p className="font-display text-2xl leading-tight font-semibold uppercase md:text-3xl">{total ? `${pending} ${pending === 1 ? 'decisión por tomar' : 'decisiones por tomar'} de ${total}` : 'No hay decisiones pendientes en esta revisión'}</p>
-        {total > 0 && <p className="text-base leading-relaxed md:text-lg">Abre un pendiente para revisar el motivo y elegir qué hacer.</p>}
+        <p className="font-display text-2xl leading-tight font-semibold uppercase md:text-3xl">{pending ? `${pending} ${pending === 1 ? 'decisión por tomar' : 'decisiones por tomar'}` : 'No hay decisiones pendientes en esta revisión'}</p>
+        {undecided.length > 1 && <p className="text-base leading-relaxed md:text-lg">Abre un pendiente para revisar el motivo y elegir qué hacer.</p>}
       </div>
       {choices.length > 0 && <p role="status" className="text-sm leading-relaxed text-graphite">Tus decisiones quedan registradas. Solo un cambio aplicado y revisado puede corregir los problemas.</p>}
       <div className="flex flex-col gap-3">
