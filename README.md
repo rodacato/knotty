@@ -17,7 +17,7 @@ The proposal, the decisions and the state live in [docs/PROPUESTA.md](docs/PROPU
 | ![The spotlight: the magnifier, «zapatera», and the Studio swaps to that piece](design/brand/demo/spotlight.gif) | ![A 2 m wide bookcase: its shelves would sag, so it stays a proposal until a centre support is applied](design/brand/demo/structure.gif) | ![«Ver en tu espacio»: the bookcase in an example room, next to a TV stand, then the floor plan](design/brand/demo/room.gif) |
 | `⌘K` or the magnifier searches the catalog by name, room, style or code and opens the piece in the Studio. | A change that leaves critical findings stays a proposal; Knotty offers the fix. | Combine pieces in an example room before building one. |
 
-The clips are recorded from the app with the Simulado expert; `npm run brand:demo` remakes them ([design/brand/README.md](design/brand/README.md)).
+The clips are recorded from the app. `npm run brand:demo` remakes them ([design/brand/README.md](design/brand/README.md)).
 
 ## Development
 
@@ -32,16 +32,17 @@ npm run compare    # the bench against real experts; costs tokens, by hand only
 
 Before opening a PR, [CONTRIBUTING.md](CONTRIBUTING.md) says how to check that a change works, and [docs/workflows.md](docs/workflows.md) what to do and where each thing goes.
 
-It installs as an app from the browser (PWA) and opens offline; the expert does need the network.
+Install it from the browser as a PWA. Let the first online visit finish caching the app before going offline. Remote experts need a connection.
 
-Without an API key it works in **Simulado** mode, which understands a few requests ("hazlo de 90 cm de ancho", "que aguante libros", "baja una repisa 10 cm", "refuerza la base", "agrega un divisor al centro"). To use Claude, OpenAI or [SheLLM](https://rodacato.github.io/SheLLM/), choose «Conectar experto» in the app's header and enter your key: it stays on the device, in memory, in the tab or encrypted with a passphrase.
+The Studio starts in **Sin experto**. You can open a ficha and ask for changes to measures, quantities and options locally. Choose **Simulado** for fixed test responses. To use Claude, OpenAI or [SheLLM](https://rodacato.github.io/SheLLM/), choose «Conectar experto» in the app's header and enter your key: it stays on the device, in memory, in the tab or encrypted with a passphrase.
 
 ## Architecture
 
 - `src/domain/`: the furniture model, operations, validation, structural rules. Pure TypeScript, in groups by intent (`materials/`, `design/`, `estimate/`, `checks/`, `editing/`, `furniture/`, `session/`).
-- `src/application/`: use cases, building the context for the LLM, and the bench.
+- `src/application/`: use cases and context for the LLM.
+- `bench/` holds fixed cases and module variants.
 - `src/ports/`: interfaces to the outside.
-- `src/adapters/`: Anthropic, OpenAI and SheLLM, the simulated expert, localStorage, catalog, images and log. The prompts are in `src/adapters/llm/prompts/`.
+- `src/adapters/`: Anthropic, OpenAI and SheLLM, the simulated expert, IndexedDB with a localStorage fallback for the open design, catalog, images and log. The prompts are in `src/adapters/llm/prompts/`.
 - `src/ui/`: React and the 3D scene.
 - `public/catalog/catalog.json`: materials, hardware and layout parameters; it is edited without touching code.
 

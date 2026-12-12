@@ -11,7 +11,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Without an API key the Studio's chat uses the **Simulado** expert, which understands measures, quantities and options on a ficha opened from the catalog. Designing a new piece from photos or a description («Crear un diseño») needs a real expert: «Conectar experto» in the header, then Claude, OpenAI or SheLLM; the key stays in the browser.
+The Studio starts in **Sin experto** and understands measures, quantities and options on a ficha opened from the catalog. **Simulado** is an explicit choice for testing fixed responses. Designing a new piece from photos or a description («Crear un diseño») needs a real expert: «Conectar experto» in the header, then Claude, OpenAI or SheLLM; the key stays in the browser.
 
 For `npm run compare` (the bench against real experts), copy `.env.example` to `.env` and fill in whatever you are going to use. `.env` is not committed to git.
 
@@ -19,10 +19,10 @@ For `npm run compare` (the bench against real experts), copy `.env.example` to `
 
 Hexagonal architecture; the full map is in section 2 of the proposal.
 
-- `src/domain/`: the piece of furniture, its rules and everything that decides. Pure, deterministic TypeScript: no React, no browser, no LLM. Six groups by intent: `materials/` (catalog, cut list, purchase), `design/` (the piece of furniture, its geometry and `validation/`), `checks/` (structural rules, typologies, pre-purchase review, `analysis.ts`), `furniture/` (the fichas in `modules/`, examples in `fixtures/`, photo reading), `editing/` (operations, repairs, solutions, changes, requests) and `session/` (what is saved, history, attempt log and tray).
+- `src/domain/`: the piece of furniture, its rules and everything that decides. Pure, deterministic TypeScript: no React, no browser, no LLM. Seven groups by intent: `materials/` (catalog), `estimate/` (cut list, layout, purchase), `design/` (the piece of furniture, its geometry and `validation/`), `checks/` (structural rules, typologies, pre-purchase review, `analysis.ts`), `furniture/` (the fichas in `modules/`, examples in `fixtures/`, photo reading), `editing/` (operations, repairs, solutions, changes, requests) and `session/` (what is saved, history, attempt log and tray).
 - `src/adapters/references/`: the reference fichas, one file each (`kc-apa-01.vN.json`); the home screen asks for them through the `ReferenceStore` port. The version number goes in the name, as with prompts; `KC-` is a product from the verified catalog and `GN-` a generic starting point. How a ficha is made and how to add the support it is missing: [docs/fichas.md](docs/fichas.md).
 - `src/application/`: use cases (design, adjust, review before buying) and the context that is sent to the expert.
-- `src/ports/` and `src/adapters/`: the boundary with the outside world (LLM providers, localStorage, catalog, photos). The prompts are in `src/adapters/llm/prompts/`.
+- `src/ports/` and `src/adapters/`: the boundary with the outside world (LLM providers, IndexedDB, localStorage, catalog, photos). The prompts are in `src/adapters/llm/prompts/`.
 - `src/ui/`: React and the 3D scene.
 - `bench/`: fixed cases, module variants (`bench/variants/`) and the test bench (also used by `scripts/compare/`).
 - `public/catalog/catalog.json`: plywood, hardware and cutting parameters; it is edited without touching code.
@@ -59,7 +59,7 @@ With `npm run dev` and the Simulado expert:
 
 If you touched the interface, also try it on a phone (the browser's responsive mode is enough). There is one theme, so dark mode needs no separate check.
 
-The main flows also run by themselves in a real browser, with the Simulado expert and at no cost: opening a ficha in the Studio, a change left as a proposal, the review before buying, a reload and the spotlight's loss notice.
+The browser suite runs without paid providers. It covers the local chat, mobile layout, offline startup, review, reload and design replacement.
 
 ```bash
 npx playwright install chromium   # once
