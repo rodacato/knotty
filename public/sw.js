@@ -5,8 +5,11 @@ const BASE = new URL('./', self.location).pathname
 // The build stamps a hash of its files over the placeholder, so every deploy gets a fresh cache.
 const CACHE = `knotty-__BUILD__:${BASE}`
 
+// The first visit can request entry scripts before the worker takes control.
+const assets = /* offline assets */ []
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE, `${BASE}catalog/`, `${BASE}catalog/catalog.json`, `${BASE}favicon.svg`, `${BASE}icon-192.png`])))
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE, `${BASE}catalog/`, `${BASE}catalog/catalog.json`, `${BASE}favicon.svg`, `${BASE}icon-192.png`, ...assets.map((path) => BASE + path)])))
   self.skipWaiting()
 })
 
@@ -43,8 +46,10 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
+  // Module requests can add Origin after precaching. Only the built, hashed files have invariant content.
+  const match = { ignoreVary: url.pathname.startsWith(BASE) && assets.includes(url.pathname.slice(BASE.length)) }
   e.respondWith(
-    caches.open(CACHE).then(async (c) => (await c.match(e.request)) ?? caches.match(e.request)).then(
+    caches.open(CACHE).then(async (c) => (await c.match(e.request, match)) ?? caches.match(e.request, match)).then(
       (cached) =>
         cached ??
         fetch(e.request).then(async (r) => {
