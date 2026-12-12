@@ -64,6 +64,13 @@ describe('planConnect', () => {
     expect(plan.config.connections.openai).toEqual(INITIAL_CONFIGURATION.connections.openai)
     expect(plan.forgetFirst).toBe(false)
   })
+  it('uses the selected service address and allows a custom address for SheLLM only', () => {
+    const host = 'http://localhost:6100'
+    const openai = planConnect(input({ provider: 'openai', host }))
+    expect(openai.config.connections.openai.host).toBe(INITIAL_CONFIGURATION.connections.openai.host)
+    expect(planConnect(input({ provider: 'shellm', host })).config.connections.shellm.host).toBe(host)
+  })
+
   it('forgets locked keys first, since a new key replaces them', () => {
     expect(planConnect(input({ apiKey: 'k', vault: 'locked' })).forgetFirst).toBe(true)
   })

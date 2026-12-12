@@ -41,7 +41,7 @@ export function planConnect(i: ConnectInput): ConnectPlan {
     ...i.base.connections[i.provider],
     apiKey: i.apiKey.trim(),
     model: i.model.trim(),
-    host: i.host.trim(),
+    host: i.provider === 'shellm' ? i.host.trim() : i.base.connections[i.provider].host,
   }
   return {
     config: {
