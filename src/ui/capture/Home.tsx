@@ -33,12 +33,9 @@ function BasePlate({ card: { base, size, boxes }, plate, onOpen }: { card: Card;
       {/* The name on its own line and its style and measures under it, so a long name never strands a separator. */}
       <span className="block border-b-2 border-graphite pb-1.5 text-base md:text-lg">
         <span className="block font-display text-xl leading-tight font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 md:text-2xl">{base.name}</span>
-        <span className="whitespace-nowrap">
-          {STYLE_LABELS[base.style]}
-          {' · '}
-        </span>
-        <span className="numerals whitespace-nowrap" aria-label={size.spoken}>
-          {size.text}
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span>{STYLE_LABELS[base.style]}</span>
+          <span className="numerals" aria-label={size.spoken}>{size.text}</span>
         </span>
       </span>
     </button>
