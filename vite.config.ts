@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -30,6 +30,7 @@ function contentSecurityPolicy(): Plugin {
 }
 
 const PLACEHOLDER = 'knotty-__BUILD__:'
+const ASSETS = '/* offline assets */ []'
 
 /** Names the worker's cache after the content of the whole build: a deploy that changes any file gets a fresh cache and a new worker. */
 function serviceWorkerCache(): Plugin {
@@ -41,10 +42,16 @@ function serviceWorkerCache(): Plugin {
     closeBundle() {
       const worker = join(outDir, 'sw.js')
       const hash = createHash('sha256')
-      for (const file of readdirSync(outDir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => f !== worker).sort()) hash.update(relative(outDir, file)).update(readFileSync(file))
+      const assets: string[] = []
+      for (const file of readdirSync(outDir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => f !== worker).sort()) {
+        const path = relative(outDir, file).split(sep).join('/')
+        hash.update(path).update(readFileSync(file))
+        if (path.startsWith('assets/') && (/\.(js|css)$/.test(path) || /-latin-(?:ext-)?[^/]+\.woff2$/.test(path))) assets.push(path)
+      }
       const source = readFileSync(worker, 'utf8')
       if (!source.includes(PLACEHOLDER)) throw new Error(`sw.js lost its ${PLACEHOLDER} placeholder`)
-      writeFileSync(worker, source.replace(PLACEHOLDER, `knotty-${hash.digest('hex').slice(0, 12)}:`))
+      if (!source.includes(ASSETS) || !assets.length) throw new Error('Missing offline asset list')
+      writeFileSync(worker, source.replace(ASSETS, JSON.stringify(assets)).replace(PLACEHOLDER, `knotty-${hash.digest('hex').slice(0, 12)}:`))
     },
   }
 }
