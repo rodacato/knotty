@@ -1,14 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { designFileName, toDesignFile } from '../domain/session/file'
 import { currentDesign, type DesignState } from '../domain/session/state'
-import type { DesignFileCodec } from '../ports/DesignFileCodec'
+import { DESIGN_FILE_LIMITS, DesignFileTooLarge, type DesignFileCodec } from '../ports/DesignFileCodec'
 import { redactSecrets, toError } from './errorDetails'
-import { downloadDesign, saveAs } from './files/download'
+import { downloadDesign, saveAs, VERIFY_DOWNLOAD } from './files/download'
 import { useStore } from './store'
 
 export { redactSecrets, toError }
 
-type DownloadStatus = 'idle' | 'done' | 'failed'
+type DownloadStatus = 'idle' | 'requested' | 'failed'
 type CopyStatus = 'idle' | 'done' | 'failed'
 
 interface AppErrorBoundaryProps {
@@ -63,12 +63,13 @@ export async function exportEmergencyDesign(session: RecoverableSession | null =
     try {
       await downloadDesign(session.files, session.state)
       return true
-    } catch {
-      // Fall back to plain JSON when the gzip codec is unavailable or fails.
+    } catch (error) {
+      if (error instanceof DesignFileTooLarge) return false
     }
   }
   try {
-    const json = buildEmergencyDesignJson(session.state)
+    const json = new Blob([buildEmergencyDesignJson(session.state)])
+    if (json.size > DESIGN_FILE_LIMITS.fileBytes) return false
     const fileName = designFileName(currentDesign(session.state).name)
     saveAs(json, fileName)
     return true
@@ -132,7 +133,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
       (ok) => {
         this.downloading = false
         if (this.attempt === currentAttempt) {
-          this.setState({ downloadStatus: ok ? 'done' : 'failed' })
+          this.setState({ downloadStatus: ok ? 'requested' : 'failed' })
         }
       },
       () => {
@@ -213,9 +214,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
                 </button>
               )}
             </div>
-            {downloadStatus === 'done' && (
+            {downloadStatus === 'requested' && (
               <p role="status" className="font-mono text-xs text-graphite">
-                Descargamos una copia de tu diseño (.knotty).
+                {VERIFY_DOWNLOAD}
               </p>
             )}
             {downloadStatus === 'failed' && (

@@ -5,7 +5,7 @@ import { createGzipDesignFileCodec } from '../adapters/designFile/gzip'
 import { exampleBookcase } from '../domain/furniture/fixtures/bookcase'
 import { readDesignFile } from '../domain/session/file'
 import { currentDesign, type DesignState } from '../domain/session/state'
-import type { DesignFileCodec } from '../ports/DesignFileCodec'
+import { DESIGN_FILE_LIMITS, type DesignFileCodec } from '../ports/DesignFileCodec'
 import { AppErrorBoundary, buildEmergencyDesignJson, exportEmergencyDesign, formatErrorDetails, redactSecrets, toError } from './AppErrorBoundary'
 import { useStore } from './store'
 import { testServices } from './store/services.test-util'
@@ -215,6 +215,16 @@ describe('emergency .knotty export', () => {
     expect(encode).toHaveBeenCalledWith(state)
     expect(dom.click).toHaveBeenCalledTimes(1)
     expect(dom.revokeObjectURL).toHaveBeenCalledWith('blob:emergency-knotty')
+  })
+
+  it('does not offer an unreadable plain backup after a size rejection or with no codec', async () => {
+    const dom = stubDownloadDom()
+    const state = sampleDesignState()
+    const files = createGzipDesignFileCodec('test', undefined, { fileBytes: 100, inflatedBytes: 200 })
+    expect(await exportEmergencyDesign({ state, files })).toBe(false)
+    state.thumbnails = [{ view: 'front', dataUrl: 'data:image/jpeg;base64,' + 'A'.repeat(DESIGN_FILE_LIMITS.fileBytes) }]
+    expect(await exportEmergencyDesign({ state, files: null })).toBe(false)
+    expect(dom.click).not.toHaveBeenCalled()
   })
 
   it('falls back to plain JSON download when the gzip codec fails', async () => {
