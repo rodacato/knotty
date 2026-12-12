@@ -145,9 +145,21 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const chooseProvider = (next: RealProvider) => {
+    if (next === provider) return
+    setProvider(next)
+    setApiKey('')
+    setModel('')
+    setHost('')
+    setPassphrase('')
+    setShowKey(false)
+    setShowPassphrase(false)
+    setError('')
+  }
+
   const saved = base.connections[provider]
   const effectiveModel = model || saved.model
-  const effectiveHost = host || saved.host
+  const effectiveHost = provider === 'shellm' && host ? host : saved.host
   const input = {
     provider,
     apiKey,
@@ -214,7 +226,7 @@ function NewConnection({ onClose, savedKeysWaiting, onBack }: { onClose: () => v
       >
         <RadioGroup label="Experto" className="grid divide-y-2 divide-graphite border-2 border-graphite">
           {PROVIDERS.map((p) => (
-            <RadioCard key={p} variant="segment" mark checked={provider === p} onChange={() => setProvider(p)} className="flex min-h-11 flex-col justify-center gap-0.5 px-4 py-3 pr-11 text-left">
+            <RadioCard key={p} variant="segment" mark checked={provider === p} onChange={() => chooseProvider(p)} disabled={saving} className="flex min-h-11 flex-col justify-center gap-0.5 px-4 py-3 pr-11 text-left">
               <span className="font-display text-lg leading-tight font-semibold uppercase">{PRESETS[p].label}</span>
               <span className="text-[15px] leading-snug">{PRESETS[p].description}</span>
             </RadioCard>
