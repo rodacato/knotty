@@ -38,6 +38,12 @@ describe('catalog settings', () => {
     expect(catalog.hardware.find((h) => h.id === 'drawer-slide-40')).toMatchObject({ role: 'drawer-slide', price: 180 })
   })
 
+  it('drops only invalid saved price overrides', () => {
+    const prices = { T18: -1000, T15: 'invalid', T6: 0, nail: null, hinge: 32.50 }
+    const s = storage({ 'knotty:catalog-settings': JSON.stringify({ prices }) })
+    expect(createJsonCatalog('', s).settings().prices).toEqual({ T6: 0, nail: null, hinge: 32.50 })
+  })
+
   it('ignores what it cannot read', () => {
     expect(createJsonCatalog('', storage({ 'despiece:v1:catalogo': '{"precios":' })).settings()).toEqual({ prices: {}, layout: null, toolLevel: 1 })
   })

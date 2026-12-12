@@ -1,4 +1,4 @@
-import { LayoutSettings, Catalog, NO_SETTINGS, type CatalogSettings } from '../../domain/materials/catalog'
+import { LayoutSettings, Catalog, CatalogPrice, NO_SETTINGS, type CatalogSettings } from '../../domain/materials/catalog'
 import { DEFAULT_TOOL_LEVEL, ToolLevel } from '../../domain/materials/tools'
 import type { MaterialCatalog } from '../../ports/MaterialCatalog'
 import { HARDWARE_IDS_V3 } from '../../domain/session/migrate'
@@ -32,7 +32,7 @@ export function createJsonCatalog(url = `${import.meta.env.BASE_URL}catalog/cata
         const layout = LayoutSettings.safeParse(saved?.layout ?? layoutV1(saved?.acomodo))
         const prices = saved?.prices ?? pricesV1(saved?.precios)
         const toolLevel = ToolLevel.safeParse(saved?.toolLevel)
-        return { prices: prices && typeof prices === 'object' ? prices : {}, layout: layout.success ? layout.data : null, toolLevel: toolLevel.success ? toolLevel.data : DEFAULT_TOOL_LEVEL }
+        return { prices: prices && typeof prices === 'object' ? Object.fromEntries(Object.entries(prices).filter(([, price]) => CatalogPrice.safeParse(price).success)) : {}, layout: layout.success ? layout.data : null, toolLevel: toolLevel.success ? toolLevel.data : DEFAULT_TOOL_LEVEL }
       } catch {
         return NO_SETTINGS
       }

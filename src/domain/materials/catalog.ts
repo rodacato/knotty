@@ -23,6 +23,8 @@ const fromLegacyType = (data: unknown) => {
   return { ...rest, use: LEGACY_USE[String(type)] ?? type, grade: 'pine-plywood' }
 }
 
+export const CatalogPrice = z.number().nonnegative().nullable()
+
 const BoardFields = z.object({
   id: z.string(),
   name: z.string(),
@@ -31,7 +33,7 @@ const BoardFields = z.object({
   thickness: z.number().positive(),
   sheet: z.object({ length: z.number().positive(), width: z.number().positive() }),
   sku: z.string().nullable(),
-  price: z.number().nonnegative().nullable(),
+  price: CatalogPrice,
 })
 export const BoardMaterial = z.preprocess(fromLegacyType, BoardFields)
 export type BoardMaterial = z.infer<typeof BoardFields>
@@ -59,7 +61,7 @@ export const Hardware = z.object({
   sideClearance: z.number().nonnegative().nullable().default(null).describe('Slides: space per side between the drawer and the furniture'),
   mount: DoorMount.nullable().default(null).describe('Cup hinges: the door they are for (straight, cranked or super-cranked arm)'),
   sku: z.string().nullable(),
-  price: z.number().nonnegative().nullable(),
+  price: CatalogPrice,
 })
 export type Hardware = z.infer<typeof Hardware>
 
@@ -70,7 +72,7 @@ export const FinishSku = z.object({
   product: FinishProductId,
   litres: z.number().positive(),
   sku: z.string().nullable(),
-  price: z.number().nonnegative().nullable(),
+  price: CatalogPrice,
 })
 export type FinishSku = z.infer<typeof FinishSku>
 
@@ -156,6 +158,6 @@ export interface CatalogSettings {
 export const NO_SETTINGS: CatalogSettings = { prices: {}, layout: null, toolLevel: DEFAULT_TOOL_LEVEL }
 
 export function applySettings(c: Catalog, a: Pick<CatalogSettings, 'prices' | 'layout'>): Catalog {
-  const priced = <T extends { id: string; price: number | null }>(x: T): T => (x.id in a.prices ? { ...x, price: a.prices[x.id] } : x)
+  const priced = <T extends { id: string; price: number | null }>(x: T): T => (Object.hasOwn(a.prices, x.id) && CatalogPrice.safeParse(a.prices[x.id]).success ? { ...x, price: a.prices[x.id] } : x)
   return { ...c, materials: c.materials.map(priced), hardware: c.hardware.map(priced), finishes: c.finishes.map(priced), layout: a.layout ?? c.layout }
 }

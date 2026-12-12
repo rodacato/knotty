@@ -1,7 +1,7 @@
 import { manufacturingProblems } from '../../domain/design/manufacturing'
 import { RepairConstruction } from '../takeaway/RepairConstruction'
 import { ArrowCounterClockwise, ArrowDown, Check, PencilSimple, Printer, Sliders, Warning } from '@phosphor-icons/react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { isDrawerPart, wallOf, WALLS, type Design } from '../../domain/design/schema'
 import type { Geometry } from '../../domain/design/resolve'
 import { anchoringAdvice, WALL_LABELS, type Anchoring } from '../../domain/estimate/anchoring'
@@ -31,6 +31,7 @@ import { BeforeLeaving, CopyList } from './CopyList'
 import { lineNumbers } from './copyListLabels'
 import { CutList } from './CutList'
 import { Section } from './Section'
+import { parsePrice } from './price'
 import { meters, percent, SheetDiagram } from './SheetDiagram'
 import { finishCounted, leftOut, sheetsHeading, totalCovers } from './totalSummary'
 import { reviewNotes } from '../takeaway/reviewNotes'
@@ -45,11 +46,14 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
   const save = useStore((s) => s.saveCatalogSettings)
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const changed = id in settings.prices
+  const changed = Object.hasOwn(settings.prices, id)
+  const [invalid, setInvalid] = useState(false)
+  const errorId = useId()
 
   const confirm = () => {
-    const n = Number(text.replace(/[$,\s]/g, ''))
-    save({ ...settings, prices: { ...settings.prices, [id]: text.trim() === '' || !Number.isFinite(n) ? null : n } })
+    const price = parsePrice(text)
+    if (price === undefined) return setInvalid(true)
+    save({ ...settings, prices: { ...settings.prices, [id]: price } })
     setEditing(false)
   }
   const reset = () => {
@@ -60,7 +64,13 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
   if (editing)
     return (
       <form
-        className="flex items-center gap-1"
+        className="flex max-w-44 flex-wrap items-center gap-1"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setInvalid(false)
+            setEditing(false)
+          }
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           confirm()
@@ -72,13 +82,19 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
           onFocus={(e) => e.target.select()}
           inputMode="decimal"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            setInvalid(false)
+          }}
+          invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
           aria-label="Precio en pesos"
           className="w-24 text-right"
         />
         <button type="submit" aria-label="Guardar precio" className="relative grid size-7 place-items-center bg-graphite text-bone before:absolute before:-inset-2 before:content-['']">
           <Check size={12} weight="bold" />
         </button>
+        {invalid && <ErrorText id={errorId}>Usa un precio de cero o más, por ejemplo 1,250.50.</ErrorText>}
       </form>
     )
   return (
@@ -89,7 +105,7 @@ function Price({ id, value, base, unit }: { id: string; value: number | null; ba
           setText(value === null ? '' : String(value))
           setEditing(true)
         }}
-        className={`numerals relative inline-flex items-center gap-1 px-1 text-[0.9em] before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-['']  transition hover:bg-kraft ${changed ? 'text-graphite' : 'text-graphite'}`}
+        className="numerals relative inline-flex items-center gap-1 px-1 text-[0.9em] text-graphite before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-[''] transition hover:bg-kraft"
         title="Cambiar por el precio de tu tienda"
       >
         {value === null ? 'sin precio' : `${changed ? '' : '~'}${weights.format(value)} ${unit}`}
@@ -371,15 +387,15 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
   // On a desktop the page opens on two halves (UI-93): what is being built and what it costs, beside the verdict and what is left to decide. The phone stacks them.
   // `tall`: the left half also runs beside the next step, which sits in the grid's second row.
   const left = (tall: boolean) => (
-    <div className={`flex flex-col gap-4 lg:border-y-[3px] lg:border-r-[3px] lg:border-graphite lg:py-6 lg:pr-8 ${tall ? 'lg:row-span-2' : ''}`}>
+    <div className={`flex flex-col gap-4 lg:border-y-[3px] lg:border-r-[3px] lg:border-graphite lg:py-6 lg:pr-8 lg:col-start-1 lg:row-start-1 ${tall ? 'lg:row-span-2' : ''}`}>
       <Furniture geo={geo} layout={purchase.layout} numbers={numbers} chosen={selection} onChoose={select} />
       {head}
     </div>
   )
   const band = (right: ReactNode) => (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:gap-0">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1 lg:border-y-[3px] lg:border-graphite lg:py-6 lg:pl-8">{right}</div>
       {left(false)}
-      <div className="flex min-w-0 flex-col gap-6 lg:border-y-[3px] lg:border-graphite lg:py-6 lg:pl-8">{right}</div>
     </div>
   )
 
@@ -427,9 +443,8 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
       {whose}
       {/* One grid on a desktop, so the next step is a single element: under the decisions there, and at the foot of the phone's column. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-0">
-      {left(true)}
-      <div className="flex min-w-0 flex-col gap-6 lg:border-t-[3px] lg:border-graphite lg:pt-6 lg:pb-6 lg:pl-8">
-        <VerdictSummary verdict={verdict} />
+      <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1 lg:border-t-[3px] lg:border-graphite lg:pt-6 lg:pb-6 lg:pl-8">
+        <VerdictSummary verdict={verdict} hasPending={pending.length > 0} />
         {construction}
         {reviewNotice && <p role="status" className="text-sm">{reviewNotice}</p>}
         {verdictError && <ErrorText>{verdictError}</ErrorText>}
@@ -441,6 +456,7 @@ export function Materials({ state, design, geo, catalog, instead, onRequest }: {
           wall={wallPending && <WallQuestion design={design} anchoring={purchase.anchoring} />}
         />
       </div>
+      {left(true)}
       <div className="flex flex-col gap-6 lg:col-span-2 lg:pt-6">
       <ReviewChecks verdict={verdict} />
       <section className="flex flex-col" aria-label="Lo que vas a comprar">
