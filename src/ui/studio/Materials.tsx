@@ -1,6 +1,6 @@
 import { manufacturingProblems } from '../../domain/design/manufacturing'
 import { RepairConstruction } from '../takeaway/RepairConstruction'
-import { ArrowCounterClockwise, ArrowDown, Check, PencilSimple, Printer, Sliders, Warning } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, Check, PencilSimple, Printer, Sliders, Warning } from '@phosphor-icons/react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { isDrawerPart, wallOf, WALLS, type Design } from '../../domain/design/schema'
 import type { Geometry } from '../../domain/design/resolve'
@@ -32,7 +32,7 @@ import { lineNumbers } from './copyListLabels'
 import { CutList } from './CutList'
 import { Section } from './Section'
 import { parsePrice } from './price'
-import { meters, percent, SheetDiagram } from './SheetDiagram'
+import { cutSize, meters, percent, SheetDiagram } from './SheetDiagram'
 import { finishCounted, leftOut, sheetsHeading, totalCovers } from './totalSummary'
 import { reviewNotes } from '../takeaway/reviewNotes'
 import { assemblyPhases } from '../takeaway/assemblyPhases'
@@ -203,7 +203,7 @@ function WallQuestion({ design, anchoring }: { design: Design; anchoring: Anchor
     <div className={`flex flex-col gap-2 py-2 pl-4 ${wallOf(design) === 'unknown' ? 'border-l-8 border-graphite' : ''}`}>
       {wallOf(design) === 'unknown' && (
         <p className="flex items-center gap-1.5 text-base font-semibold">
-          <Warning weight="bold" aria-hidden /> Dato pendiente: anclajes al muro
+          <Warning weight="bold" className="shrink-0" aria-hidden /> Dato pendiente: anclajes al muro
         </p>
       )}
       <p className="font-display text-xl font-semibold uppercase md:text-2xl">¿De qué es el muro donde va?</p>
@@ -311,7 +311,7 @@ function Furniture({ geo, layout, numbers, chosen, onChoose }: { geo: Geometry; 
       {cut && (
         <figcaption className="absolute top-0 left-0 border-2 border-graphite bg-bone">
           <span className="block bg-graphite px-3 py-1 font-display text-xl leading-tight font-semibold text-bone">{number ? `${number}. ${cut.name}` : cut.name}</span>
-          <span className="numerals block px-3 py-1 text-base">{Math.round(cut.rotated ? cut.h : cut.w)} × {Math.round(cut.rotated ? cut.w : cut.h)} mm</span>
+          <span className="numerals block px-3 py-1 text-base">{cutSize(cut)} mm</span>
         </figcaption>
       )}
     </figure>
@@ -567,13 +567,16 @@ function NextStep({ pending, guide, onGuide }: { pending: { id: string; title: s
     if (!target) return
     const details = target.querySelector('details')
     if (details && !details.open) details.open = true
-    target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    target.querySelector<HTMLElement>('summary, input')?.focus({ preventScroll: true })
+    const headerBottom = document.getElementById('checkout-header')?.getBoundingClientRect().bottom ?? 0
+    const top = target.getBoundingClientRect().top - headerBottom - 12
+    window.scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const control = target.querySelector<HTMLElement>('input:checked') ?? target.querySelector<HTMLElement>('summary, input')
+    control?.focus({ preventScroll: true })
   }
   return (
     <div className="sticky bottom-0 -mx-4 border-t-[6px] border-graphite bg-bone px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8 lg:static lg:col-start-2 lg:row-start-2 lg:mx-0 lg:border-t-0 lg:border-b-[3px] lg:pt-0 lg:pr-0 lg:pb-6 lg:pl-8">
-      <Button variant="action" className="min-h-12 w-full px-5 lg:min-h-16 lg:text-2xl" onClick={go}>
-        {next ? <><span className="min-w-0 truncate">Siguiente: {next.title}</span> <ArrowDown weight="bold" className="shrink-0" /></> : <><Printer weight="bold" /> {guide}</>}
+      <Button variant="action" className="min-h-12 w-full px-3 py-2 max-[360px]:text-base! sm:px-5 lg:min-h-16 lg:text-2xl" onClick={go}>
+        {next ? <span className="min-w-0 text-balance leading-tight">Siguiente: {next.title}</span> : <><Printer weight="bold" /> {guide}</>}
       </Button>
     </div>
   )

@@ -10,7 +10,7 @@ Site: [Landing](landing.png) ([phone](landing-phone.png)) · [Landing, materials
 
 - One pale straw paper surface runs under every screen: the header band is solid black ink, and everything below it is paper. There is no dark panel and no white card.
 - Structure is drawn with rules, like a printed form. Heavy black rules separate the main regions (header, step strip, stage, panel). Fine rules separate rows inside a panel. Space separates sections before another box is drawn. There are no boxes inside boxes.
-- The Studio steps are one horizontal ruled strip of eight numbered cells under the header. Each cell shows its name and its current value. The active step is a solid black cell with light text and a notch pointing down at its open panel.
+- On wide screens the Studio steps are one horizontal ruled strip of eight numbered cells under the header. Each cell shows its name and its current value. The active step is a solid black cell with light text and a notch pointing down at its open panel.
 - The selected thing is black ink, never colour alone. That covers the active step, the chosen option (black fill with a filled radio), the checked box and the part being edited. In the drawing, the edited part is hatched black and tied to its label by a leader line ending in a dot. In Materials, the same hatching marks the piece on the sheet and on the furniture.
 - Vermilion appears once per screen, on the primary action («Terminar de editar», «Elegir mi primer mueble»). Nothing else is vermilion, so it never stands for a selection or a warning. «Terminar de editar» keeps it although it leaves the editor: on real captures it is what reads the Studio and Materials as one system. The mark's vermilion plate is the one exception: it is the logo, not an action. Rust, the brand's critical colour, is kept for what cannot be done and always comes with its icon; it never marks an ordinary warning.
 - A warning carries a black triangle mark and its message in sentence case, set apart by a heavy black left bar. It never looks like a selected step or part.
@@ -28,7 +28,7 @@ Site: [Landing](landing.png) ([phone](landing-phone.png)) · [Landing, materials
 | First two-ink site hero ([set aside](set-aside/two-ink-hero-2026-11/hero.png)) | The landing alone, headline stacked beside the sideboard | Extended to the catalog and the brand guide, it did not belong: no square before the wordmark, few rules, a headline twice the scale of any other screen. The shop-window landing replaced it. | — |
 | Type: League Gothic, Libre Franklin and Courier Prime (specimen B) | Full period type, typewriter figures | Courier is heavier to read across long lists of dimensions | Figures stay rare on a screen and the period feel matters more |
 
-On phones the steps are numbered rows with a solid ink selection. The edit action sits above them, clear of the drawing (UI-94). The app’s tokens define the exact colors.
+On phones and tablets below 1024 CSS px, the steps are numbered rows with a solid ink selection. The edit action sits above them, clear of the drawing. Tablets keep the panel beside the drawing (UI-94 and UI-95). The app’s tokens define the exact colors.
 
 Still open:
 - Step transitions and keyboard behaviour.

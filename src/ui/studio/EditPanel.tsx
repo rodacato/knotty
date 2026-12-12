@@ -1,11 +1,11 @@
-import { CaretRight, X } from '@phosphor-icons/react'
+import { CaretRight } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Geometry } from '../../domain/design/resolve'
 import type { CabinetPlan } from '../../domain/furniture/modules/cabinet'
 import { moduleOf, type FurniturePlan } from '../../domain/furniture/modules/plan'
 import { partName } from '../../domain/furniture/modules/parts'
 import { currentDesign, type DesignState } from '../../domain/session/state'
-import { Button, IconButton } from '../system/components'
+import { Button } from '../system/components'
 import { ErrorText } from '../system/Field'
 import { draftOf, useStore, type EditSide } from '../store'
 import { CellSheet } from './CellSheet'
@@ -43,7 +43,7 @@ function Breadcrumbs({ steps }: { steps: { label: string; up?: () => void }[] })
 }
 
 /** `strip`: the steps are on the strip above the stage (UI-93), so the panel shows only the open step, and the way out is in the header. */
-export function EditPanel({ state, side, plan, applied, geo, pieceSheet, mobile, strip = false }: { state: DesignState; side: EditSide; plan: FurniturePlan | null; applied: FurniturePlan | null; geo: Geometry | null; pieceSheet: ReactNode; mobile: boolean; strip?: boolean }) {
+export function EditPanel({ state, side, plan, applied, geo, pieceSheet, exitInPanel, strip = false }: { state: DesignState; side: EditSide; plan: FurniturePlan | null; applied: FurniturePlan | null; geo: Geometry | null; pieceSheet: ReactNode; exitInPanel: boolean; strip?: boolean }) {
   const edit = useStore((s) => s.edit)
   const apply = useStore((s) => s.applyPlanDraft)
   const draft = useStore(draftOf)
@@ -93,16 +93,12 @@ export function EditPanel({ state, side, plan, applied, geo, pieceSheet, mobile,
       <h2 className="sr-only">{TITLE[side]}</h2>
       {/* On the strip the open step is named in the panel and the way out is in the header; the trail only comes back for a piece. */}
       {(!strip || piece) && (
-        <div className="flex min-h-11 items-center gap-2 border-b-2 border-graphite pl-3 md:pr-4">
+        <div className="flex min-h-11 items-center gap-2 border-b-2 border-graphite pl-3 lg:pr-4">
           <Breadcrumbs steps={steps} />
-          {mobile ? (
+          {exitInPanel && (
             <Button variant="action" className="shrink-0 px-3 text-base" onClick={() => leave()}>
               Terminar de editar
             </Button>
-          ) : !strip && (
-            <IconButton onClick={() => leave()} aria-label="Salir de editar" title="Salir (Esc)">
-              <X />
-            </IconButton>
           )}
         </div>
       )}
