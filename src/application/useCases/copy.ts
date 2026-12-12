@@ -1,4 +1,4 @@
-import type { Design, Dimensions } from '../../domain/design/schema'
+import { overallSize, type Design, type Dimensions } from '../../domain/design/schema'
 import { KIND_NOUN, type DesignKind } from '../../domain/design/kind'
 import { viewLabel } from '../../domain/furniture/reading/reading'
 import type { SpaceOverflow } from '../../domain/furniture/quick'
@@ -12,7 +12,7 @@ export const CANCELLED = 'Cancelado.'
 
 /** What the person asked for at the start, as the first chat message. */
 export function initialRequest(input: { measures: Dimensions | null; photos: Photo[]; notes: string }) {
-  const measures = input.measures ? `Mide ${input.measures.height} × ${input.measures.width} × ${input.measures.depth} mm (alto, ancho, fondo).` : 'No sé las medidas.'
+  const measures = input.measures ? `Mide ${overallSize(input.measures)} (ancho, fondo, alto).` : 'No sé las medidas.'
   const name = (f: Photo, i: number) => (f.view ? viewLabel(f.view).toLowerCase() : String(i + 1))
   const views = input.photos.flatMap((f) => (f.view ? [viewLabel(f.view).toLowerCase()] : []))
   const photos = input.photos.length ? `Te mando ${input.photos.length === 1 ? 'una foto' : `${input.photos.length} fotos`}${views.length ? ` (${views.join(', ')})` : ''}.` : ''
@@ -20,8 +20,8 @@ export function initialRequest(input: { measures: Dimensions | null; photos: Pho
   return [input.notes.trim(), photos, ...photoNotes, measures].filter(Boolean).join('\n\n')
 }
 
-export const estimatedMeasures = ({ width, height, depth }: Dimensions) =>
-  `Como no tenías las medidas, las estimé: ${height} × ${width} × ${depth} mm (alto, ancho, fondo). Dime las reales cuando las tengas y lo ajusto.`
+export const estimatedMeasures = (dimensions: Dimensions) =>
+  `Como no tenías las medidas, las estimé: ${overallSize(dimensions)} (ancho, fondo, alto). Dime las reales cuando las tengas y lo ajusto.`
 
 const SPACE_SIDE = { width: 'ancho', height: 'alto', depth: 'fondo' } as const
 

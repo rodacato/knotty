@@ -28,10 +28,10 @@ Site: [Landing](landing.png) ([phone](landing-phone.png)) · [Landing, materials
 | First two-ink site hero ([set aside](set-aside/two-ink-hero-2026-11/hero.png)) | The landing alone, headline stacked beside the sideboard | Extended to the catalog and the brand guide, it did not belong: no square before the wordmark, few rules, a headline twice the scale of any other screen. The shop-window landing replaced it. | — |
 | Type: League Gothic, Libre Franklin and Courier Prime (specimen B) | Full period type, typewriter figures | Courier is heavier to read across long lists of dimensions | Figures stay rare on a screen and the period feel matters more |
 
+On phones the steps are numbered rows with a solid ink selection. The edit action sits above them, clear of the drawing (UI-94). The app’s tokens define the exact colors.
+
 Still open:
-- The strip of eight steps at narrow widths and on mobile, where long values («Triplay de 18 mm · Barniz de poliuretano») already wrap at 1440 px.
 - Step transitions and keyboard behaviour.
-- Exact colour values. They belong to the brand guide and tokens, not to these images.
 - How much hatching and how many heavy rules a long session tolerates. The second review named fatigue as the main remaining risk.
 
 ## Materials on desktop and the take-away guide

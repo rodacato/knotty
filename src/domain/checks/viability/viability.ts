@@ -1,6 +1,6 @@
 import { manufacturingProblems } from '../../design/manufacturing'
 import { z } from 'zod'
-import { DIMENSION_LABEL, DIMENSION_OF_AXIS, type Axis, type Design } from '../../design/schema'
+import { overallSize, DIMENSION_LABEL, DIMENSION_OF_AXIS, type Axis, type Design } from '../../design/schema'
 import { faceSize, roundTo, type Geometry } from '../../design/resolve'
 import { bounds } from '../../design/boxes'
 import type { Analysis } from '../analysis'
@@ -98,17 +98,17 @@ function measures(r: Review): Check {
   const { design, analysis } = r
   const around = bounds(analysis.geo.boxes.values())
   const real = { width: around.x1 - around.x0, height: around.y1 - around.y0, depth: around.z1 - around.z0 }
-  const { width, height, depth } = design.dimensions
+  const expected = overallSize(design.dimensions)
   const wrong = new Set(errorsFor(r, 'measures').map((e) => DIMENSION_OF_AXIS[e.data?.axis as Axis]))
   const off = (['height', 'width', 'depth'] as const).filter((k) => wrong.has(k))
-  if (!off.length) return check({ id: 'measures', title: 'Las medidas cierran', status: 'ok', detail: `Las piezas suman exacto ${height} × ${width} × ${depth} mm (alto, ancho, fondo).` })
+  if (!off.length) return check({ id: 'measures', title: 'Las medidas cierran', status: 'ok', detail: `Las piezas suman exacto ${expected} (ancho, fondo, alto).` })
   return check({
     id: 'measures',
     title: 'Las medidas no cierran',
     status: 'fail',
     impossible: true,
-    detail: `Las piezas suman ${roundTo(real.height)} × ${roundTo(real.width)} × ${roundTo(real.depth)} mm y el mueble dice ${height} × ${width} × ${depth} mm; no coincide el ${off.map((k) => DIMENSION_LABEL[k]).join(' ni el ')}.`,
-    request: `Haz que las piezas cierren exacto en ${height} × ${width} × ${depth} mm`,
+    detail: `Las piezas suman ${overallSize({ width: roundTo(real.width), depth: roundTo(real.depth), height: roundTo(real.height) })} y el mueble dice ${expected}; no coincide el ${off.map((k) => DIMENSION_LABEL[k]).join(' ni el ')}.`,
+    request: `Haz que las piezas cierren exacto en ${expected} (ancho, fondo, alto)`,
   })
 }
 

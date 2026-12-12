@@ -35,7 +35,7 @@ export function StepStrip({ state, plan }: { state: DesignState; plan: Furniture
               type="button"
               aria-current={step.active ? 'step' : undefined}
               onClick={() => !step.active && selectPart(step.id === KIND_STEP ? null : step.id)}
-              className={`flex h-full min-h-11 w-full flex-col items-start gap-1 px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus ${step.active ? 'bg-graphite text-bone' : 'hover:bg-kraft'}`}
+              className={`flex h-full min-h-11 w-full flex-col items-start gap-1 px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus ${step.active ? 'bg-graphite text-bone focus-visible:outline-bone!' : 'hover:bg-kraft'}`}
             >
               <span className="font-display text-[19px] leading-tight font-semibold uppercase">
                 {step.number}. {step.name}

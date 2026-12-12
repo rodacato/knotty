@@ -1,5 +1,5 @@
 import { analyze } from '../../checks/analysis'
-import type { Design } from '../../design/schema'
+import { overallSize, type Design } from '../../design/schema'
 import type { Catalog } from '../../materials/catalog'
 import { estimatePurchase } from '../../estimate/purchase'
 import { cm } from '../modules/common'
@@ -17,7 +17,7 @@ export function answerQuestion(topic: Topic, design: Design, catalog: Catalog, p
   if (topic === 'measures') {
     const { width, height, depth } = design.dimensions
     const note = plan ? moduleOf(plan).measuresNote(plan, design.dimensions) : null
-    return note ?? `Mide ${height} × ${width} × ${depth} mm (alto, ancho, fondo): ${cm(height)} de alto, ${cm(width)} de ancho y ${cm(depth)} de fondo.`
+    return note ?? `Mide ${overallSize(design.dimensions)} (ancho, fondo, alto): ${cm(width)} de ancho, ${cm(depth)} de fondo y ${cm(height)} de alto.`
   }
   const analysis = analyze(design, catalog)
   if (!analysis.valid) return null

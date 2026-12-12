@@ -1,6 +1,6 @@
 import { endAt, makePiece, ref, startAt } from '../../design/builders'
 import { resolveGeometry, roundTo } from '../../design/resolve'
-import { AXES, type Axis, type Design, type Dimensions, type Extent, type Piece } from '../../design/schema'
+import { AXES, overallSize, type Axis, type Design, type Dimensions, type Extent, type Piece } from '../../design/schema'
 import { materialById, type Catalog } from '../../materials/catalog'
 import { applyOperations } from '../../editing/operations/apply'
 import type { Operation } from '../../editing/operations/schema'
@@ -178,7 +178,7 @@ export function drawersShort(design: Design, asked: number, where: string): stri
 export const cm = (mm: number) => `${(mm / 10).toLocaleString('es-MX', { maximumFractionDigits: 1 })} cm`
 
 /** The header line of a piece of furniture known by its outside measures. */
-export const measuresSummary = ({ width, height, depth }: Dimensions) => `${height} × ${width} × ${depth} mm · ${cm(width)} de ancho`
+export const measuresSummary = (dimensions: Dimensions) => `${overallSize(dimensions)} · ${cm(dimensions.width)} de ancho`
 
 /** A label as it reads inside a sentence: "Frentes de cajón" → "frentes de cajón". */
 export const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)

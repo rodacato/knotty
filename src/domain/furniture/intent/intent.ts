@@ -213,13 +213,13 @@ const TIMES = String.raw`\s*(?:x|×|por)\s*`
 const BARE = String.raw`(\d+(?:[.,]\d+)?)(?:\s*(mm|cm|m)\b)?`
 const MEASURES_TOGETHER = new RegExp(String.raw`^${LEAD}(?:(?:mide|que mida|de|medidas?|en) )?${BARE}${TIMES}${BARE}(?:${TIMES}${BARE})?$`)
 
-/** The two orders "180 x 90 x 35" is said in, by the words on the form: the app's own, and width first on a standing piece or the top first on one with a length. Two numbers are the front of a standing piece, or the top of one with a length. */
+/** Keep both familiar standing furniture orders alongside the catalog order. */
 function orders(plan: Plan, count: number): string[][] | null {
   const words = [...measureFields(plan).keys()]
   const long = words.includes('largo')
   const across = long ? 'largo' : 'ancho'
   if (!['alto', across, 'fondo'].every((w) => words.includes(w))) return null
-  if (count === 3) return [['alto', across, 'fondo'], long ? ['largo', 'fondo', 'alto'] : ['ancho', 'alto', 'fondo']]
+  if (count === 3) return long ? [['alto', across, 'fondo'], ['largo', 'fondo', 'alto']] : [['ancho', 'fondo', 'alto'], ['alto', 'ancho', 'fondo'], ['ancho', 'alto', 'fondo']]
   return long ? [['largo', 'fondo'], ['fondo', 'largo']] : [['alto', 'ancho'], ['ancho', 'alto']]
 }
 

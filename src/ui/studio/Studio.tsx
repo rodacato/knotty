@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { exampleDesign } from '../../domain/furniture/examples'
 import type { FurniturePlan } from '../../domain/furniture/modules/plan'
-import type { Design } from '../../domain/design/schema'
+import { overallSize, type Design } from '../../domain/design/schema'
 import { activeLabel } from '../../ports/Preferences'
 import { Chat } from '../chat/Chat'
 import { SceneBoundary } from '../scene/SceneBoundary'
@@ -125,23 +125,11 @@ function EditBar({ inside }: { inside: boolean }) {
   )
 }
 
-/** The way out of editing, where the eye lands (UI-76): at the top in the middle, and at the foot on a phone, where the bars fill the top. */
-function LeaveEditing() {
-  const leave = useStore((s) => s.leave)
-  return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center md:top-4 md:bottom-auto">
-      <button type="button" className={SCENE_TOOL} onClick={() => leave()} title="Salir (Esc)">
-        <Check weight="bold" /> Terminar de editar
-      </button>
-    </div>
-  )
-}
-
 /** The way from shaping the furniture to what it takes to build it (UI-90): the one filled action on the scene. */
 function PrepareMaterials() {
   const openCheckout = useStore((s) => s.openCheckout)
   return (
-    <button type="button" className="pointer-events-auto inline-flex min-h-12 items-center gap-2 bg-action px-4 font-display text-lg leading-none font-semibold whitespace-nowrap text-on-action uppercase transition hover:brightness-110 active:scale-[0.97] sm:px-6 sm:text-xl" onClick={() => withPageTransition('forward', () => openCheckout(true))}>
+    <button type="button" className="pointer-events-auto inline-flex min-h-12 items-center gap-2 bg-action px-2 font-display text-base min-[360px]:px-4 min-[360px]:text-lg leading-none font-semibold whitespace-nowrap text-on-action uppercase transition hover:brightness-110 active:scale-[0.97] sm:px-6 sm:text-xl" onClick={() => withPageTransition('forward', () => openCheckout(true))}>
       <Stack weight="bold" /> Preparar materiales
     </button>
   )
@@ -315,19 +303,19 @@ function Header({ state, shown, pending, overlay, editing, onOpen, onLeave }: { 
   const toExpert = () => (available ? openSettings(true) : openConnect(true))
   // With a larger font the buttons go under the title rather than squeeze it: the title's least width is in rem, so it grows with the font.
   return (
-    <header className="ink-band flex items-center gap-1 px-2 py-2 max-sm:flex-wrap sm:gap-3 sm:px-3 md:px-5">
-      <button type="button" className="flex shrink-0 items-center gap-2.5" onClick={goHome} aria-label="Inicio" title="Inicio: tu diseño se queda abierto">
+    <header className="ink-band flex flex-wrap items-center gap-1 px-2 pt-2 sm:gap-3 sm:px-3 sm:pb-2 md:px-5">
+      <button type="button" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2.5" onClick={goHome} aria-label="Inicio" title="Inicio: tu diseño se queda abierto">
         <Emblem className="size-7 sm:size-8" />
         <span aria-hidden className="hidden font-display text-[34px] leading-none font-semibold md:inline">Knotty</span>
       </button>
-      <div className="min-w-0 flex-1 border-l-2 border-line pl-3 max-sm:min-w-32">
+      <div className="min-w-32 flex-1 border-l-2 border-line pl-2 md:pl-3">
         <p className="font-display text-xl leading-tight font-semibold uppercase max-sm:line-clamp-2 sm:truncate md:text-[38px] md:leading-none">{shown.name}</p>
-        <p className="numerals truncate text-xs text-graphite-2 md:text-sm">
+        <p className="numerals text-xs text-graphite-2 sm:truncate md:text-sm">
           {summary}
           <FichaOrigin state={state} />
         </p>
       </div>
-      <div className="flex items-center gap-1 max-sm:ml-auto sm:gap-3 md:gap-0 md:divide-x md:divide-line">
+      <div className="ml-auto flex flex-wrap items-center gap-1 max-sm:w-full max-sm:justify-around max-sm:divide-x max-sm:divide-line max-sm:border-t max-sm:border-line sm:gap-3 md:gap-0 md:divide-x md:divide-line">
         {onLeave && (
           <button type="button" onClick={onLeave} title="Salir (Esc)" className="mr-2 inline-flex min-h-12 items-center bg-action px-6 font-display text-xl leading-none font-semibold text-on-action uppercase transition hover:brightness-110 active:scale-[0.97]">
             Terminar de editar
@@ -455,7 +443,7 @@ export function Studio({ state }: { state: DesignState }) {
   const scene = (
     <div className="relative h-full min-h-0 bg-[var(--scene-bg)]">
       {geo ? (
-        <div className="h-full" role="img" aria-label={`${shown.name} en 3D: ${shown.dimensions.height} × ${shown.dimensions.width} × ${shown.dimensions.depth} mm, ${shown.pieces.length} piezas. La lista completa está en Materiales.`}>
+        <div className="h-full" role="img" aria-label={`${shown.name} en 3D: ${overallSize(shown.dimensions)} (ancho, fondo, alto), ${shown.pieces.length} piezas. La lista completa está en Materiales.`}>
           <SceneBoundary>
             <Scene design={shown} geo={geo} catalog={catalog} ghosts={inside ? [] : view.changes.added} marked={inside && interiorPlan ? [] : partOpen ? partPieces : view.changes.changed} markedLabel={partSpec && editable ? partName(partSpec, editable) : null} problems={view.marked} cabinet={interiorPlan} parts={parts as Parts<never> | null} />
           </SceneBoundary>
@@ -475,7 +463,6 @@ export function Studio({ state }: { state: DesignState }) {
         </div>
         {geo && <EditBar inside={insideParts} />}
       </div>
-      {editingSide && !desktop && <LeaveEditing />}
       {!editingSide && geo && (
         <div className="pointer-events-none absolute inset-x-16 bottom-3 z-10 flex justify-center md:bottom-4">
           <PrepareMaterials />
@@ -519,6 +506,7 @@ export function Studio({ state }: { state: DesignState }) {
           applied={editable ? source.plan : null}
           geo={currentAnalysis.geo ?? null}
           pieceSheet={view.showsPiece && geo ? <PieceSheet key={selection} design={shown} geo={geo} catalog={catalog} editable={view.editable} closable={false} /> : null}
+          mobile={!desktop}
           strip={!!stripPlan}
         />
       )}

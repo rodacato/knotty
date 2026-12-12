@@ -1,0 +1,40 @@
+import { expect, openCatalog, test } from './helpers'
+
+test('the catalog fits on a phone with and without an open design', async ({ page }) => {
+  const fits = async (width: number) => {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(page.getByRole('button', { name: 'Abrir un archivo' })).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await page.setViewportSize({ width: 320, height: 844 })
+  await openCatalog(page)
+  await fits(320)
+  const search = page.getByRole('searchbox', { name: 'Buscar en el catálogo' })
+  await search.focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveCSS('outline-style', 'solid')
+  await fits(390)
+  await page.getByRole('button', { name: /^Librero abierto / }).first().click()
+  await page.getByRole('button', { name: 'Abrir en el Studio' }).click()
+  const home = page.getByRole('button', { name: 'Inicio', exact: true })
+  await expect(home).toBeVisible()
+  const box = await home.boundingBox()
+  expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44)
+  await page.getByRole('button', { name: 'Editar: Exterior' }).click()
+  const exit = page.getByRole('button', { name: 'Terminar de editar' })
+  const scene = page.getByRole('img', { name: /^Librero abierto en 3D/ })
+  await expect(exit).toBeVisible()
+  await expect.poll(async () => {
+    const bounds = await scene.boundingBox()
+    const button = await exit.boundingBox()
+    return bounds && button && button.y >= bounds.y + bounds.height
+  }).toBe(true)
+  await exit.click()
+  await home.click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(page.getByRole('button', { name: 'Continuar mi diseño' })).toBeInViewport()
+  await fits(390)
+  await fits(320)
+})

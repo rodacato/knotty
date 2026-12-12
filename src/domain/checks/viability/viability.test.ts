@@ -50,7 +50,7 @@ describe('reviewViability', () => {
 
   it('when the pieces do not add up to the furniture measures, it is not viable', () => {
     const { viability: v } = statedAs({ width: 650 })
-    expect(checkOf(v, 'measures')).toMatchObject({ status: 'fail', impossible: true, request: 'Haz que las piezas cierren exacto en 1800 × 650 × 300 mm' })
+    expect(checkOf(v, 'measures')).toMatchObject({ status: 'fail', impossible: true, request: 'Haz que las piezas cierren exacto en 650 × 300 × 1800 mm (ancho, fondo, alto)' })
     expect(checkOf(v, 'measures').detail).toContain('no coincide el ancho.')
     expect(v.verdict).toBe('not-viable')
   })

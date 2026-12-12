@@ -12,14 +12,14 @@ export function AppHeader({ action }: { action?: { label: ReactNode; onClick: ()
   const openSettings = useStore((s) => s.openSettings)
   const openConnect = useStore((s) => s.openConnect)
   const { provider } = useExpertStatus()
-  const cell = 'inline-flex min-h-11 items-center gap-2 px-3 font-display text-lg font-medium uppercase md:px-5'
+  const cell = 'inline-flex min-h-11 items-center gap-2 px-2 font-display text-base font-medium uppercase min-[360px]:px-3 min-[360px]:text-lg md:px-5'
   const link = `${cell} hover:underline hover:decoration-2 hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-bone`
   return (
     <div className="bg-graphite text-bone">
-      <header className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-5 py-2.5 md:px-8">
-        <a href="../" aria-label="Knotty: ir al inicio" className="flex min-h-11 items-center gap-3 focus-visible:outline-2 focus-visible:outline-bone">
+      <header className="mx-auto flex w-full max-w-[1280px] items-center gap-2 px-3 py-2.5 min-[360px]:px-5 md:gap-3 md:px-8">
+        <a href="../" aria-label="Knotty: ir al inicio" className="flex min-h-11 items-center gap-1.5 min-[360px]:gap-3 focus-visible:outline-2 focus-visible:outline-bone">
           <Emblem className="size-8 shrink-0" />
-          <span className="font-display text-[34px] leading-none font-semibold">Knotty</span>
+          <span className="font-display text-[28px] min-[360px]:text-[34px] leading-none font-semibold">Knotty</span>
         </a>
         <div className="ml-auto flex items-center">
           {provider ? (
@@ -33,7 +33,7 @@ export function AppHeader({ action }: { action?: { label: ReactNode; onClick: ()
               <span>Conectar<span className="max-md:hidden"> experto</span></span>
             </button>
           )}
-          <button type="button" onClick={() => openSettings(true)} aria-label="Ajustes" className={`${link} border-l-2 border-bone/60`}>
+          <button type="button" onClick={() => openSettings(true)} aria-label="Ajustes" className={`${link} min-w-11 justify-center border-l-2 border-bone/60`}>
             <GearSix className="size-5 md:hidden" aria-hidden />
             <span className="hidden md:inline">Ajustes</span>
           </button>

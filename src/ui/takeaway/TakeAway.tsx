@@ -29,7 +29,7 @@ import { wordsIn } from './words'
 import { drawDiagram, spreadApart, VIEWS, type Angle, type Diagram, type Shape } from './diagram'
 import { reviewNotes } from './reviewNotes'
 import { BeforeLeaving } from '../studio/CopyList'
-import { isDrawerPart } from '../../domain/design/schema'
+import { isDrawerPart, overallSize } from '../../domain/design/schema'
 import { finishCare, finishOf } from '../../domain/materials/finishes'
 
 // The two inks of the system (UI-93), as literals: the guide is printed, and an SVG fill does not read the page's tokens there.
@@ -178,7 +178,6 @@ export function TakeAway({ state }: { state: DesignState }) {
     const words = wordsIn([...blocks.flatMap((b) => b.lines.flatMap((l) => [l.names, l.banding ?? '', l.after ?? ''])), ...guide.flatMap((p) => [p.title, ...p.steps.map((s) => s.text)]), ...[...yard, ...tools].map((a) => a.text)])
     return { purchase, geo: analysis.geo, numbers, effective, guide, yard, tools, words, blocks, care: finishCare(finishOf(design)), saw: `${trim > 0 ? `Refilado de ${trim} mm por orilla` : 'Sin refilar'} · disco de ${kerf} mm`, drawn: (angle: Angle) => drawDiagram(analysis.geo.boxes, apart, numbers, angle, { shapes }) }
   }, [catalog, settings, design, state])
-  const { height, width, depth } = design.dimensions
   const [date] = useState(() => new Date())
   const [mode, setMode] = useState<ExportMode>('complete')
   const today = date.toLocaleDateString('es-MX')
@@ -240,7 +239,7 @@ export function TakeAway({ state }: { state: DesignState }) {
           </div>
           <div className="flex flex-col gap-0.5">
             <p className="numerals text-sm md:text-base">
-              {height} × {width} × {depth} mm (alto, ancho, fondo) · Knotty · {today}
+              {overallSize(design.dimensions)} (ancho, fondo, alto) · Knotty · {today}
             </p>
             <p className="text-sm md:text-base">Diseño actual · versión {state.current} · {installationLabel(design)}</p>
           </div>

@@ -1,10 +1,8 @@
 import { ask, expect, openInStudio, studioMeasures, studioTitle, test, type Page } from './helpers'
 
-// The main flows with the Simulado expert: free and deterministic. Assertions check the DOM and verify the 3D canvas mounts without falling back.
-
 test('a ficha opens in the Studio with the conversation ready', async ({ page }) => {
   await openInStudio(page, 'Librero abierto')
-  await expect(studioMeasures(page)).toContainText('1950 × 900 × 290 mm')
+  await expect(studioMeasures(page)).toContainText('900 × 290 × 1950 mm')
   const viewport3d = page.getByRole('img', { name: /^Librero abierto en 3D/ })
   await expect(viewport3d).toBeVisible()
   await expect(viewport3d.locator('canvas')).toBeVisible()
@@ -21,7 +19,7 @@ test('a change with critical findings stays a proposal until the person chooses'
   await expect(page.getByText('Viendo la propuesta sin aplicar')).toBeVisible()
 
   await page.getByRole('button', { name: 'Aplicar con un apoyo al centro' }).click()
-  await expect(studioMeasures(page)).toContainText('1950 × 2000 × 290 mm')
+  await expect(studioMeasures(page)).toContainText('2000 × 290 × 1950 mm')
   await expect(page.getByText('Viendo la propuesta sin aplicar')).toBeHidden()
   await expect(page.getByRole('button', { name: /^Versión 2/ })).toBeVisible()
 })
@@ -32,18 +30,29 @@ test('the review before buying gives a verdict and the shopping list', async ({ 
   await expect(page.getByRole('heading', { name: 'Preparar materiales', level: 1 })).toBeVisible()
   await page.getByRole('button', { name: 'Revisar y ver materiales' }).click()
   await expect(page.getByRole('heading', { name: 'Se puede hacer' })).toBeVisible()
+  await expect(page.getByText('Revisa lo que falta decidir antes de comprar.')).toBeVisible()
   const list = page.getByRole('region', { name: 'Lo que vas a comprar' })
   await expect(list.getByText('Triplay de pino 18 mm').first()).toBeVisible()
   await expect(list.getByText('Triplay de pino 6 mm (trasera)').first()).toBeVisible()
+  const edit = list.getByTitle('Cambiar por el precio de tu tienda').first()
+  const original = await edit.innerText()
+  await edit.click()
+  const price = page.getByLabel('Precio en pesos')
+  await price.fill('-1000')
+  await price.press('Enter')
+  await expect(price).toHaveAttribute('aria-invalid', 'true')
+  await expect(price).toHaveAccessibleDescription(/Usa un precio/)
+  await price.press('Escape')
+  await expect(edit).toHaveText(original, { useInnerText: true })
 })
 
 test('the design survives a reload', async ({ page }) => {
   await openInStudio(page, 'Librero abierto')
   await ask(page, 'Hazlo de 120 cm de ancho')
-  await expect(studioMeasures(page)).toContainText('1950 × 1200 × 290 mm')
+  await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
   await page.reload()
   await expect(studioTitle(page)).toHaveText('Librero abierto')
-  await expect(studioMeasures(page)).toContainText('1950 × 1200 × 290 mm')
+  await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
   await expect(studioMeasures(page)).toContainText('con cambios')
 })
 
@@ -65,7 +74,7 @@ test.describe('the spotlight', () => {
   test('asks first when the person would lose a change, and keeps it on «Conservar»', async ({ page }) => {
     await openInStudio(page, 'Librero abierto')
     await ask(page, 'Hazlo de 120 cm de ancho')
-    await expect(studioMeasures(page)).toContainText('1950 × 1200 × 290 mm')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
     await pickShoeRack(page)
 
     const dialog = page.getByRole('dialog', { name: '¿Cambiar a Zapatera?' })
@@ -75,7 +84,7 @@ test.describe('the spotlight', () => {
     await expect(page.getByRole('combobox', { name: 'Buscar un mueble' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(studioTitle(page)).toHaveText('Librero abierto')
-    await expect(studioMeasures(page)).toContainText('1950 × 1200 × 290 mm')
+    await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
 
     await pickShoeRack(page)
     await dialog.getByRole('button', { name: 'Cambiar', exact: true }).click()

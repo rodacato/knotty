@@ -56,7 +56,7 @@ export async function openInStudio(page: Page, ficha: string) {
 /** The name of the open design, in the Studio's header. */
 export const studioTitle = (page: Page) => page.getByRole('banner').getByRole('paragraph').first()
 
-/** The measures line under it: «1950 × 900 × 290 mm · …». */
+/** The measures line under it: «900 × 290 × 1950 mm · …». */
 export const studioMeasures = (page: Page) => page.getByRole('banner').getByRole('paragraph').nth(1)
 
 /** Sends a request through the Conversación, without an expert. */

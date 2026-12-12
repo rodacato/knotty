@@ -1,6 +1,6 @@
 import { Line } from '@react-three/drei'
 import { INK } from './inks'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Vector3, type Group } from 'three'
 import type { Dimensions } from '../../domain/design/schema'
@@ -32,8 +32,15 @@ function Dimension({ from, to, out, value }: { from: Point; to: Point; out: Poin
     group.current.visible = Math.abs(view.current.dot(axis.current)) < EDGE_ON
   })
   const [a, b] = [add(from, out, OFFSET), add(to, out, OFFSET)]
-  const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
-  const text = `${Math.round(value)} mm · ${(value / 10).toLocaleString('es-MX', { maximumFractionDigits: 1 })} cm`
+  const { width, height } = useThree((s) => s.size)
+  const compact = width < 640
+  // Spread the floor labels away from the corner where width and depth meet.
+  const t = from[1] === to[1] ? 0.35 : 0.5
+  const anchor: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+  const mm = `${Math.round(value)} mm`
+  const text = compact ? mm : `${mm} · ${(value / 10).toLocaleString('es-MX', { maximumFractionDigits: 1 })} cm`
+  // Non-attenuating sprites still scale with the canvas height.
+  const labelHeight = Math.min(0.055, 16 / Math.max(1, height))
   return (
     <group ref={group}>
       <Line points={[add(from, out, GAP), add(from, out, OFFSET + OVERSHOOT)]} color={COLOR} lineWidth={0.75} dashed dashSize={0.012} gapSize={0.008} transparent opacity={0.7} />
@@ -41,7 +48,7 @@ function Dimension({ from, to, out, value }: { from: Point; to: Point; out: Poin
       <Line points={[a, b]} color={COLOR} lineWidth={2.5} />
       <Line points={[add(a, out, -TICK / 2), add(a, out, TICK / 2)]} color={COLOR} lineWidth={3.5} />
       <Line points={[add(b, out, -TICK / 2), add(b, out, TICK / 2)]} color={COLOR} lineWidth={3.5} />
-      <Label text={text} position={middle} height={0.03} cota />
+      <Label text={text} position={anchor} height={labelHeight} cota />
     </group>
   )
 }
