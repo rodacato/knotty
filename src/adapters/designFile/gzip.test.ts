@@ -2,7 +2,8 @@ import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { toDesignFile } from '../../domain/session/file'
 import { savedState } from '../../domain/session/state.fixture'
-import { createGzipDesignFileCodec, DESIGN_FILE_LIMITS } from './gzip'
+import { DESIGN_FILE_LIMITS, DesignFileTooLarge } from '../../ports/DesignFileCodec'
+import { createGzipDesignFileCodec } from './gzip'
 
 const codec = createGzipDesignFileCodec('1.2.3', () => new Date('2026-10-13T00:00:00.000Z'))
 const text = (s: string) => new Blob([s])
@@ -14,6 +15,22 @@ describe('gzip design file codec', () => {
     const bytes = await codec.encode(savedState(4))
     expect(bytes.length).toBeLessThan(JSON.stringify(savedState(4)).length)
     expect(await codec.decode(blob(bytes))).toEqual({ ok: true, state: savedState(4) })
+  })
+
+  it('only writes backups that fit both import limits, counting UTF-8 bytes', async () => {
+    const state = savedState()
+    state.versions[0].summary = 'Cajón de piñón'
+    const now = () => new Date('2026-10-13T00:00:00.000Z')
+    const json = JSON.stringify(toDesignFile(state, '1.2.3', now().toISOString()))
+    const inflatedBytes = text(json).size
+    const fileBytes = (await codec.encode(state)).byteLength
+    const exact = createGzipDesignFileCodec('1.2.3', now, { fileBytes, inflatedBytes })
+    expect(await exact.decode(blob(await exact.encode(state)))).toEqual({ ok: true, state })
+    for (const limits of [{ fileBytes: fileBytes - 1, inflatedBytes }, { fileBytes, inflatedBytes: inflatedBytes - 1 }]) {
+      const strict = createGzipDesignFileCodec('1.2.3', now, limits)
+      expect(await strict.decode(blob(await codec.encode(state)))).toEqual({ ok: false, reason: 'too-large' })
+      await expect(strict.encode(state)).rejects.toThrow(DesignFileTooLarge)
+    }
   })
 
   it('writes gzip over the JSON envelope, with the app version and the date', async () => {

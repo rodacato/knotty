@@ -1,14 +1,10 @@
 import { readDesignFile, toDesignFile, type DesignFileResult } from '../../domain/session/file'
-import type { DesignFileCodec } from '../../ports/DesignFileCodec'
-
-const MEBIBYTE = 1024 * 1024
-/** A session with a full history stays under a few MB of JSON; these leave room without letting a file exhaust memory. */
-export const DESIGN_FILE_LIMITS = { fileBytes: 16 * MEBIBYTE, inflatedBytes: 32 * MEBIBYTE }
+import { DESIGN_FILE_LIMITS, DesignFileTooLarge, type DesignFileCodec } from '../../ports/DesignFileCodec'
 
 const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b
 
-async function gzip(text: string): Promise<Uint8Array<ArrayBuffer>> {
-  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
+async function gzip(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
+  const stream = file.stream().pipeThrough(new CompressionStream('gzip'))
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
 
@@ -38,7 +34,13 @@ async function gunzip(bytes: Uint8Array<ArrayBuffer>, limit: number): Promise<Ui
 
 export function createGzipDesignFileCodec(app: string, now: () => Date = () => new Date(), limits = DESIGN_FILE_LIMITS): DesignFileCodec {
   return {
-    encode: (state) => gzip(JSON.stringify(toDesignFile(state, app, now().toISOString()))),
+    async encode(state) {
+      const json = new Blob([JSON.stringify(toDesignFile(state, app, now().toISOString()))])
+      if (json.size > limits.inflatedBytes) throw new DesignFileTooLarge()
+      const bytes = await gzip(json)
+      if (bytes.byteLength > limits.fileBytes) throw new DesignFileTooLarge()
+      return bytes
+    },
     async decode(file): Promise<DesignFileResult> {
       if (file.size > limits.fileBytes) return { ok: false, reason: 'too-large' }
       try {

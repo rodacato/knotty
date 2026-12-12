@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tabs from '@radix-ui/react-tabs'
-import { ArrowsOut, Bell, CaretDown, CaretUp, ChatCircleText, Check, ClockCounterClockwise, Cube, DoorOpen, DownloadSimple, Export, Eye, FloppyDisk, EyeSlash, GearSix, GridFour, LinkSimple, MagnifyingGlass, PencilSimple, Plus, Ruler, VideoCamera, Stack, Warning, X, type Icon, DotsThree } from '@phosphor-icons/react'
+import { ArrowsOut, Bell, CaretDown, CaretUp, ChatCircleText, Check, ClockCounterClockwise, Cube, DoorOpen, Export, Eye, FloppyDisk, EyeSlash, GearSix, GridFour, LinkSimple, MagnifyingGlass, PencilSimple, Plus, Ruler, VideoCamera, Stack, Warning, X, type Icon, DotsThree } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { currentDesign, type DesignState } from '../../domain/session/state'
 import { exampleDesign } from '../../domain/furniture/examples'
@@ -38,7 +38,6 @@ import { Findings, findingsCount } from '../lab/Findings'
 import { ModelSwitch } from '../lab/ModelSwitch'
 import { fichaLink, optionsOf } from '../spotlight/link'
 import { shortcutLabel } from '../spotlight/shortcut'
-import { downloadDesign } from '../files/download'
 import { DownloadFirst } from '../files/DownloadFirst'
 import { LOSS_NOTE } from '../spotlight/swap'
 import { RoomLauncher } from '../room/RoomLauncher'
@@ -224,9 +223,8 @@ function useFichaLink(state: DesignState): { copy: () => void; copied: boolean; 
 /** What is done with the open design now and then (UI-88): a sheet on a phone, a menu under its button on a wider screen. «Nuevo diseño» goes first, away from the thumb (UI-90). */
 function MoreMenu({ state, expert, onExpert, debug }: { state: DesignState; expert: string; onExpert: (() => void) | null; debug: boolean }) {
   const link = useFichaLink(state)
-  const { files, library } = useServices()
+  const { library } = useServices()
   const openLibrary = useStore((s) => s.openLibrary)
-  const download = () => downloadDesign(files, state)
   const row = 'min-h-11 justify-start gap-3 px-3 text-[15px]'
   return (
     <Dialog.Root>
@@ -237,7 +235,7 @@ function MoreMenu({ state, expert, onExpert, debug }: { state: DesignState; expe
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="scrim fixed inset-0 z-40 bg-graphite/50 sm:bg-transparent" />
-        <Dialog.Content aria-describedby={undefined} className="sheet fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-sm flex-col gap-1 border-2 border-graphite bg-bone p-3 sm:inset-x-auto sm:top-16 sm:right-3 sm:bottom-auto sm:w-72 sm:p-2">
+        <Dialog.Content aria-describedby={undefined} className="sheet fixed inset-x-3 bottom-3 z-50 mx-auto flex max-h-[calc(100dvh-5rem)] max-w-sm flex-col gap-1 overflow-y-auto border-2 border-graphite bg-bone p-3 sm:inset-x-auto sm:top-16 sm:right-3 sm:bottom-auto sm:w-72 sm:p-2">
           <Dialog.Title className="sr-only">Más opciones</Dialog.Title>
           <ConfirmNew>
             <Button variant="ghost" className={row}>
@@ -257,11 +255,7 @@ function MoreMenu({ state, expert, onExpert, debug }: { state: DesignState; expe
               </Button>
             </Dialog.Close>
           )}
-          <Dialog.Close asChild>
-            <Button variant="ghost" className={row} onClick={() => void download()}>
-              <DownloadSimple /> Descargar mi diseño
-            </Button>
-          </Dialog.Close>
+          <DownloadFirst menuRow={row} />
           {onExpert && (
             <Dialog.Close asChild>
               <Button variant="ghost" className={row} onClick={onExpert}>

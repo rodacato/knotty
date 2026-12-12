@@ -1,0 +1,41 @@
+import { ask, expect, openInStudio, studioMeasures, test } from './helpers'
+
+test('a downloaded design restores the edited version and conversation after starting over', async ({ page }, testInfo) => {
+  await openInStudio(page, 'Librero abierto')
+  const request = 'Hazlo de 120 cm de ancho'
+  await ask(page, request)
+  await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+  await page.getByRole('button', { name: 'Más opciones' }).click()
+  const menu = page.getByRole('dialog', { name: 'Más opciones' })
+  const download = page.waitForEvent('download')
+  await menu.getByRole('button', { name: 'Descargar mi diseño' }).click()
+  const backup = await download
+  expect(backup.suggestedFilename()).toMatch(/\.knotty$/)
+  const path = testInfo.outputPath(backup.suggestedFilename())
+  await backup.saveAs(path)
+  await expect(menu.getByRole('status')).toContainText('Verifica')
+  await menu.getByRole('button', { name: 'Nuevo diseño' }).click()
+  await page.getByRole('button', { name: 'Empezar de cero' }).click()
+  const open = page.getByRole('button', { name: 'Abrir un archivo' })
+  await expect(open).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuar mi diseño' })).toHaveCount(0)
+  const chooser = page.waitForEvent('filechooser')
+  await open.click()
+  await (await chooser).setFiles(path)
+  await expect(studioMeasures(page)).toContainText('1200 × 290 × 1950 mm')
+  await expect(page.getByRole('button', { name: /^Versión 2/ })).toBeVisible()
+  await expect(page.getByRole('log', { name: 'Conversación' }).getByText(request)).toBeVisible()
+})
+
+test('the Studio shows a failed export and keeps the open design', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'CompressionStream') })
+  await openInStudio(page, 'Librero abierto')
+  await page.getByRole('button', { name: 'Más opciones' }).click()
+  const menu = page.getByRole('dialog', { name: 'Más opciones' })
+  await menu.getByRole('button', { name: 'Descargar mi diseño' }).click()
+  await expect(menu.getByRole('alert')).toContainText('No se pudo descargar')
+  await expect(menu.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(studioMeasures(page)).toContainText('900 × 290 × 1950 mm')
+})

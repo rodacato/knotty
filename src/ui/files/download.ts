@@ -1,6 +1,14 @@
 import { designFileName } from '../../domain/session/file'
 import { currentDesign, type DesignState } from '../../domain/session/state'
-import type { DesignFileCodec } from '../../ports/DesignFileCodec'
+import { DesignFileTooLarge, type DesignFileCodec } from '../../ports/DesignFileCodec'
+
+export const VERIFY_DOWNLOAD = 'Verifica que se guardó el archivo .knotty antes de continuar.'
+
+export function downloadFailure(error: unknown) {
+  return error instanceof DesignFileTooLarge
+    ? 'El diseño supera el tamaño que Knotty puede abrir. No se descargó ningún archivo.'
+    : 'No se pudo descargar el diseño. Inténtalo de nuevo.'
+}
 
 /** Triggers a browser download for the given payload and filename. */
 export function saveAs(content: BlobPart, name: string): void {

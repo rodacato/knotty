@@ -7,7 +7,7 @@ import { LIBRARY_PLACES, type SavedDesign } from '../../ports/DesignLibrary'
 import { sizeLine } from '../capture/catalog'
 import { Thumbnail } from '../capture/Thumbnail'
 import { DownloadFirst } from '../files/DownloadFirst'
-import { downloadDesign } from '../files/download'
+import { downloadDesign, downloadFailure } from '../files/download'
 import { useServices } from '../services'
 import { LOSS_NOTE, lossOf, type SwapLoss } from '../spotlight/swap'
 import { useStore } from '../store'
@@ -142,8 +142,8 @@ export function MyFurniture() {
         return
       }
       await downloadDesign(files, saved)
-    } catch {
-      if (openRef.current) setError('No se pudo descargar este mueble. Intenta de nuevo.')
+    } catch (error) {
+      if (openRef.current) setError(downloadFailure(error))
     }
   }
 
