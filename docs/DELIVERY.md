@@ -10,6 +10,7 @@ How a change gets from an idea to a merged PR, and where each record lives. This
 | Decisions, invariants and open questions | [docs/PROPUESTA.md](PROPUESTA.md), as `D<n>` entries (in Spanish) |
 | Design findings | [Decision history](../design/decisions-history.md) for numbered findings and [screen rules](../design/DECISIONS.md) for current behavior |
 | The diary of a delivery | Its PR body |
+| What changed between versions | The GitHub release of each `v<x.y.z>` tag |
 
 Markdown never tracks the state of work: no TODO lists, no «pending» sections. That is the board's job. GitHub Project #12 was the board until 2026-12-15 and is no longer updated.
 
@@ -63,3 +64,11 @@ The «Decisiones» table in [docs/PROPUESTA.md](PROPUESTA.md) is the decision re
 - **Fulfilled:** a decision that described a future step gets `(cumplida: D<n>)`, as D8 does.
 
 An entry is never deleted or renumbered, and the rest of PROPUESTA.md is not rewritten to fit: only these notes change an old row. A screen-level design choice is a `UI-<n>` in the [decision history](../design/decisions-history.md), following the [recording rules](../design/DECISIONS.md#recording-a-change). It gets a `D<n>` too when it changes the product beyond the screen.
+
+## Releases
+
+Every merge to `main` deploys the site, so a release only gives a number to what is already live. The app shows that number in its footer, and each `.knotty` file records it as the app that wrote it. Cut one when the person has something new to name, about once a month.
+
+1. **The version PR.** A branch `release/<x.y.z>` whose only change is `npm version <x.y.z> --no-git-tag-version`. A minor version when the person gets something new, a patch for fixes alone; the body says why that number and how it was verified.
+2. **The tag.** Once it merges, tag the merge commit `v<x.y.z>` and push the tag.
+3. **The release.** Publish `Knotty <x.y.z>` on GitHub from that tag, in English: one opening sentence, then `## Security` when there is any, `## For the person` and `## For developers`, each line citing its PRs, and close with how the test count moved. `v0.4.0` is the model.
