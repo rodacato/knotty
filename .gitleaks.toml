@@ -2,3 +2,8 @@ title = "knotty gitleaks"
 
 [extend]
 useDefault = true
+
+# No .pen is tracked any more, but the weekly scan reads the whole history.
+[allowlist]
+description = "Retired Pencil .pen files carry a per-file fileToken, not a credential"
+paths = ['''^design/.*\.pen$''']
