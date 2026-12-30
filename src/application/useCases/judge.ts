@@ -10,8 +10,19 @@ import { holdText } from './copy'
 
 /** Pieces that hold the furniture up: the expert does not take them away unasked. */
 const STRUCTURAL = new Set(['side', 'bottom', 'top', 'divider', 'back', 'kick', 'apron', 'brace'])
+const TAKES_AWAY = 'quit|elimin|sac|borr|remuev|remov'
+const REMOVAL = new RegExp(`\\b(${TAKES_AWAY}|sin )`, 'i')
+const NO = '(?<!\\p{L})(?:no|ni|nunca|jam[aá]s|tampoco)(?!\\p{L})'
+/** A «no» forbids with the subjunctive («no quites») and leaves the imperative alone («no cabe, quita el zoclo»), so the verb's form tells them apart. */
+const DENIED = [
+  `(?<=${NO}[^.;?!…\\n]*)(?<!\\p{L})(?:(?:quit|elimin|saqu|borr)e[sn]?|remueva[sn]?)(?!\\p{L})`,
+  `${NO} (?:(?:quiero|necesito|necesitas|debes|deberías|hace falta|es necesario|hay que|tienes que|vayas a) )?(?:${TAKES_AWAY})[aei]r`,
+  `${NO} (?:(?:lo|la|los|las|me|se) )*(?:dej|qued|hag|quier)\\p{L}* sin `,
+  `(?<!\\p{L})sin (?:(?:que|tener|necesidad|de|se|le|les|me|lo|la|los|las) )*(?:${TAKES_AWAY})`,
+].map((pattern) => new RegExp(pattern, 'giu'))
+
 /** The request itself asks to take something away. */
-const ASKS_REMOVAL = /\b(quit|elimin|sac|borr|remuev|remov|sin )/i
+const asksRemoval = (request: string) => REMOVAL.test(DENIED.reduce((text, denied) => text.replace(denied, ''), request))
 
 export interface Judging {
   /** The design the change was asked on, and its findings. */
@@ -55,7 +66,7 @@ export function judge({ design, before, candidate, response, changedRequirements
   const { design: next, analysis } = candidate
   const unasked = describeChange(design, next, catalog).direct.filter((c) => c.kind === 'removed' && STRUCTURAL.has(design.pieces.find((p) => p.id === c.id)?.role ?? ''))
   const holds = [
-    ...(unasked.length && !readAsPlanField && !ASKS_REMOVAL.test(request) ? [holdText.removesStructure(unasked.map((c) => c.name))] : []),
+    ...(unasked.length && !readAsPlanField && !asksRemoval(request) ? [holdText.removesStructure(unasked.map((c) => c.name))] : []),
     ...(response.questions.length ? [holdText.askedQuestions] : []),
     ...(changedRequirements.length ? [holdText.changesRequirements(changedRequirements)] : []),
   ]
