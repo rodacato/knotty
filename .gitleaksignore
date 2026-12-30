@@ -1,0 +1,10 @@
+# Pencil fileToken values in retired .pen files, still in history: a random id per file that Pencil sends
+# next to the signed-in session, never alone. Only these exact findings are allowed.
+30267ed941b5b107c3198f74cefc7de9ec83b7a0:design/flows/studio-target.pen:generic-api-key:16515
+44888015584319ccd29fc1d9bd5d84afa07804d5:design/flows/studio.pen:generic-api-key:16926
+49290c17c17780360e7ffc5b7b781dbb2e76683a:design/flows/capture.pen:generic-api-key:17
+4ae1fcd122bf0e33efead82afbbda83bc3fc25df:design/_playground.pen:generic-api-key:7816
+54fced047036c66a2f2da38a5a42080e5e83d4f3:design/flows/lab.pen:generic-api-key:7776
+661d04950326ebfc01ee5477683fc03f21029f4d:design/ui-kit.lib.pen:generic-api-key:2516
+ef2073080c2514ca9525ad762ca8fd99ecc398f5:design/flows/studio.pen:generic-api-key:2305
+f642f9d4f7442abc7aa57d9a4fa27dbac4f967a1:design/flows/studio-lab.pen:generic-api-key:9909
