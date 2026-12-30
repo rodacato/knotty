@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { analyze } from '../../domain/checks/analysis'
 import { exampleBookcase } from '../../domain/furniture/fixtures/bookcase'
 import { testCatalog } from '../../domain/furniture/fixtures/catalog.test-util'
+import { ref } from '../../domain/design/builders'
 import type { Operation } from '../../domain/editing/operations/schema'
 import type { Finding } from '../../domain/checks/structure/finding'
 import type { DesignError } from '../../domain/design/validation/errors'
@@ -14,6 +15,11 @@ const before = initial.valid ? initial.findings : []
 
 const thinnerShelf: Operation[] = [{ op: 'changeMaterial', ids: ['shelf-1'], material: 'T15' }]
 const removeKick: Operation[] = [{ op: 'removePiece', id: 'kick' }]
+/** The sides grow over the back's thickness, so the furniture keeps its depth. */
+const removeBack: Operation[] = [
+  ...['side-left', 'side-right'].map((id): Operation => ({ op: 'resize', id, axis: 'z', end: 'from', at: ref('furniture.z0') })),
+  { op: 'removePiece', id: 'back' },
+]
 const sag: Finding = { code: 'R1_SAG', severity: 'critical', pieces: ['shelf-1'], message: 'Se pandea.', data: {}, alternatives: [] }
 const leftover: DesignError = { code: 'E_OVERLAP', message: 'Se enciman "shelf-1" y "side-left".' }
 
@@ -125,9 +131,54 @@ const CASES: { name: string; judging: Partial<Judging>; expected: ReturnType<typ
   { name: 'plan: structure removed on request is applied', judging: { ...plan, candidate: accepted(removeKick), request: 'Quita el zoclo' }, expected: { kind: 'applied', unresolved: [] } },
 ]
 
+/** The bookcase loses its kick: held unless the request asks to take something away. */
+const REQUESTS: { request: string; asks: boolean }[] = [
+  { request: 'No quites el zoclo, hazlo más alto', asks: false },
+  { request: 'Hazlo más alto pero no le quites el zoclo', asks: false },
+  { request: 'No quiero que elimines nada', asks: false },
+  { request: 'Nunca saques el zoclo ni borres los lados', asks: false },
+  { request: 'Hazlo más alto sin quitar el zoclo', asks: false },
+  { request: 'No lo dejes sin zoclo', asks: false },
+  { request: 'No quiero que quites el zoclo y elimines el respaldo', asks: false },
+  { request: 'No quites, elimines o borres nada', asks: false },
+  { request: 'No quitar el zoclo', asks: false },
+  { request: 'No hace falta quitar el zoclo', asks: false },
+  { request: 'Hazlo más alto sin tener que quitar el zoclo', asks: false },
+  { request: 'Hazlo más alto sin necesidad de quitar el zoclo', asks: false },
+  { request: 'Hazlo más alto sin que se le quite el zoclo', asks: false },
+  { request: 'Quita el zoclo', asks: true },
+  { request: 'Quita el zoclo que no me gusta', asks: true },
+  { request: 'No me gusta, quita el zoclo', asks: true },
+  { request: 'No quites el respaldo y quita el zoclo', asks: true },
+  { request: 'Quita el zoclo sin quitar el respaldo', asks: true },
+  { request: 'Hazlo sin zoclo', asks: true },
+  { request: 'Si no cabe quita el zoclo', asks: true },
+  { request: 'Si no cabe hazlo sin zoclo', asks: true },
+  { request: '¿Por qué no le quitas el zoclo?', asks: true },
+  { request: '¿No puedes quitar el zoclo?', asks: true },
+  { request: 'No hay problema si quitas el zoclo', asks: true },
+  { request: 'No quites el respaldo — quita el zoclo', asks: true },
+  { request: 'No me gusta así. Quiero que quites el zoclo', asks: true },
+  { request: 'Para el niño quita el zoclo', asks: true },
+]
+
 describe('judge: what becomes of the expert’s change', () => {
   it.each(CASES)('$name', ({ judging, expected }) => {
     expect(summary(judge({ ...base, ...judging }))).toEqual(expected)
+  })
+
+  it.each(REQUESTS)('«$request» asks for a removal: $asks', ({ request, asks }) => {
+    expect(judge({ ...base, candidate: accepted(removeKick), request }).kind).toBe(asks ? 'applied' : 'pending')
+  })
+
+  it('a request that says not to remove the back holds a change that removes it', () => {
+    const candidate = accepted(removeBack)
+    expect(summary(judge({ ...base, candidate, request: 'No quites el respaldo, hazlo más alto' }))).toEqual({
+      kind: 'pending',
+      holds: ['Quiere quitar Trasera, que sostienen el mueble y no pediste quitar.'],
+      critical: [],
+    })
+    expect(judge({ ...base, candidate, request: 'Quita el respaldo', criticalsReviewed: true, before: candidate.analysis.valid ? candidate.analysis.findings : [] }).kind).toBe('applied')
   })
 
   it('pending and applied verdicts carry the candidate the change produced', () => {
