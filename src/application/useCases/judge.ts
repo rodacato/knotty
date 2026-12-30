@@ -12,17 +12,17 @@ import { holdText } from './copy'
 const STRUCTURAL = new Set(['side', 'bottom', 'top', 'divider', 'back', 'kick', 'apron', 'brace'])
 const TAKES_AWAY = 'quit|elimin|sac|borr|remuev|remov'
 const REMOVAL = new RegExp(`\\b(${TAKES_AWAY}|sin )`, 'i')
-const NO = '(?<!\\p{L})(?:no|ni|nunca|jam[aá]s|tampoco)(?!\\p{L})'
+const NO = '(?<!\\p{L})(?:no|ni|nunca|jamas|tampoco)(?!\\p{L})'
 /** A «no» forbids with the subjunctive («no quites») and leaves the imperative alone («no cabe, quita el zoclo»), so the verb's form tells them apart. */
 const DENIED = [
   `(?<=${NO}[^.;?!…\\n]*)(?<!\\p{L})(?:(?:quit|elimin|saqu|borr)e[sn]?|remueva[sn]?)(?!\\p{L})`,
-  `${NO} (?:(?:quiero|necesito|necesitas|debes|deberías|hace falta|es necesario|hay que|tienes que|vayas a) )?(?:${TAKES_AWAY})[aei]r`,
+  `${NO} (?:(?:quiero|necesito|necesitas|debes|deberias|hace falta|es necesario|hay que|tienes que|vayas a) )?(?:${TAKES_AWAY})[aei]r`,
   `${NO} (?:(?:lo|la|los|las|me|se) )*(?:dej|qued|hag|quier)\\p{L}* sin `,
   `(?<!\\p{L})sin (?:(?:que|tener|necesidad|de|se|le|les|me|lo|la|los|las) )*(?:${TAKES_AWAY})`,
 ].map((pattern) => new RegExp(pattern, 'giu'))
 
-/** The request itself asks to take something away. */
-const asksRemoval = (request: string) => REMOVAL.test(DENIED.reduce((text, denied) => text.replace(denied, ''), request))
+/** The request itself asks to take something away. Read without accents: «quítale» is «quita» with a pronoun. */
+const asksRemoval = (request: string) => REMOVAL.test(DENIED.reduce((text, denied) => text.replace(denied, ''), request.normalize('NFD').replace(/\p{M}/gu, '')))
 
 export interface Judging {
   /** The design the change was asked on, and its findings. */
