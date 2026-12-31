@@ -8,6 +8,8 @@
 
 ![Knotty: a bookcase from the catalog, opened in the Studio, widened to 120 cm and reviewed before buying](design/brand/demo/main.gif)
 
+Knotty is a personal woodworking tool: it comes from the plywood furniture I build. It is feature-complete, in maintenance.
+
 The proposal, the decisions and the state live in [docs/PROPUESTA.md](docs/PROPUESTA.md) (in Spanish). The app itself is in Mexican Spanish.
 
 ## See it in action
@@ -52,10 +54,18 @@ Knotty stores keys in memory, in the current tab or encrypted in the browser wit
 
 The Materials review states, cancellation behavior and printable guide are documented in [docs/materials.md](docs/materials.md).
 
-`src/architecture.test.ts` checks that no layer imports what it must not.
+Where to check it:
+
+- [`src/architecture.test.ts`](src/architecture.test.ts) checks that no layer imports what it must not.
+- [`src/domain/checks/structure/review.ts`](src/domain/checks/structure/review.ts) runs every structural rule that applies to a piece of furniture.
+- [`bench/cases.ts`](bench/cases.ts) holds the fixed requests an expert is measured with, and [`bench/knownFailures.ts`](bench/knownFailures.ts) the failures declared on purpose, which stay failing in every report.
 
 ## Brand
 
 The brand source lives in [design/brand/](design/brand/README.md): identity, [guidelines](design/brand/guidelines.md), [marketing copy](design/brand/marketing.md) and a map of every generated runtime copy. The downloadable kit (logo, fonts and licenses, tokens, guidelines, marketing copy, product examples and social card) is generated into `public/brand/` with `npm run brand:kit` and served at [/knotty/brand/knotty-brand-kit.zip](https://rodacato.github.io/knotty/brand/knotty-brand-kit.zip).
 
 The [root landing](index.html), [catalog and app](catalog/index.html), [legacy presentation redirect](presentacion/index.html) and [brand guide](marca/index.html) share one identity. Preview routes, fragment navigation and PWA compatibility are in [docs/brand.md](docs/brand.md). The [source mark](src/ui/system/knot.svg) generates the variants in `scripts/brand/`. Regenerating the downloadable kit, favicon, PWA icons and share image (`public/share.png`) uses Node, `rsvg-convert` and Python with the export dependencies. Setup and regeneration: [scripts/brand/README.md](scripts/brand/README.md).
+
+## License
+
+Knotty is under the [MIT License](LICENSE). The fonts in `public/brand/` are not part of it: they keep the SIL Open Font License, in the `.LICENSE` file beside them. The npm dependencies keep their own licenses.
