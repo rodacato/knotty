@@ -1001,6 +1001,15 @@ describe('the plan stays alive: chat edits it, and free changes ride on top', ()
     expect(state.proposal?.critical.map((x) => x.code)).toContain('R5_RACKING')
   })
 
+  it('a follow-up that takes the kick away too still asks for the back that waits in the proposal', async () => {
+    const { llm } = expert({ action: 'plan', cabinet: { ...drawers(3), base: 'floor', wallMounted: false, construction: { ...DEFAULT_CONSTRUCTION, back: 'none' } }, summary: 'Quitar piezas' })
+    const { c, initial } = await start(llm)
+    const first = await c.adjust(initial, 'Quita la trasera y el zoclo del mueble', newSignal())
+    expect(first.proposal?.critical.map((x) => x.code)).toContain('R5_RACKING')
+    const followed = await c.adjust(first, 'Quita también el zoclo de abajo', newSignal())
+    expect(followed.proposal?.holds).toEqual([])
+  })
+
   it('a back taken away from a piece anchored to the wall through its top is only a recommendation, and just happens', async () => {
     const { llm } = expert({ action: 'plan', cabinet: { ...drawers(3), construction: { ...DEFAULT_CONSTRUCTION, back: 'none' } }, summary: 'Quitar la trasera' })
     const { c, initial } = await start(llm)
@@ -1286,6 +1295,15 @@ describe('trust: nothing structural goes unasked, and any change can be undone i
     const c = answering({ operations: removeKick })
     const state = await c.adjust(c.fromExample(exampleBookcase), 'Quita el zoclo', newSignal())
     expect(state.versions).toHaveLength(2)
+  })
+
+  it('a follow-up does not hold again what the proposal that waits was asked to remove', async () => {
+    const c = answering({ operations: removeKick, questions: [{ text: '¿Lo quieres con patas?', options: ['Sí', 'No'] }] })
+    const waiting = await c.adjust(c.fromExample(exampleBookcase), 'Quita el zoclo', newSignal())
+    const followed = await c.adjust(waiting, 'Quita también la repisa 1', newSignal())
+    expect(followed.proposal?.holds).toEqual(['Hizo preguntas: el cambio espera tus respuestas.'])
+    const again = await c.adjust(followed, 'Quita también la repisa 2', newSignal())
+    expect(again.proposal?.holds).toEqual(['Hizo preguntas: el cambio espera tus respuestas.'])
   })
 
   it('changes that come with questions wait for the answers', async () => {

@@ -53,6 +53,9 @@ export const holdText = {
   changesRequirements: (texts: string[]) => `Cambia o quita algo que tú dijiste: ${texts.map((t) => `«${t}»`).join(', ')}. Aplícalo solo si ya no es cierto.`,
 }
 
+/** The pieces a hold for removed structure names; none for any other hold. */
+export const namesHeld = (hold: string): string[] => /^Quiere quitar (.+), que sostienen el mueble/.exec(hold)?.[1].split(', ') ?? []
+
 /** Closes an answer that tried to change what the person said: an answer makes no proposal to hold. */
 export const requirementsKept = (texts: string[]) => `No cambié ${texts.map((t) => `«${t}»`).join(', ')}: es algo que tú dijiste. Si ya no aplica, quítalo en la pestaña Mueble.`
 

@@ -1,12 +1,13 @@
 import { describeChange } from '../../domain/editing/changes/changes'
-import type { Design } from '../../domain/design/schema'
+import type { Design, Piece } from '../../domain/design/schema'
 import type { Catalog } from '../../domain/materials/catalog'
 import type { Finding } from '../../domain/checks/structure/finding'
 import { newCriticals } from '../../domain/checks/structure/review'
 import type { DesignError } from '../../domain/design/validation/errors'
 import type { AdjustmentResponse } from '../../ports/LLMProvider'
 import type { Accepted, Candidate } from './candidate'
-import { holdText } from './copy'
+import { holdText, namesHeld } from './copy'
+import { mentionedBy } from './mentions'
 
 /** Pieces that hold the furniture up: the expert does not take them away unasked. */
 const STRUCTURAL = new Set(['side', 'bottom', 'top', 'divider', 'back', 'kick', 'apron', 'brace'])
@@ -34,6 +35,8 @@ export interface Judging {
   /** Requirements the person already had that the change drops or rewrites, by their text. */
   changedRequirements?: string[]
   request: string
+  /** The proposal that waits, when this request follows up on it: what it takes away and was not held for was asked already. */
+  pending?: { design: Design; holds: string[] } | null
   catalog: Catalog
   /**
    * The path's policy for new critical findings. Piece by piece, the expert gets one extra round to answer for them
@@ -60,13 +63,20 @@ export type Verdict =
   | { kind: 'applied'; candidate: Accepted; unresolved: DesignError[] }
 
 /** What becomes of an expert's change: pure, so every way it can go is tested on its own. */
-export function judge({ design, before, candidate, response, changedRequirements = [], request, catalog, extraRound, criticalsReviewed, readAsPlanField = false }: Judging): Verdict {
+export function judge({ design, before, candidate, response, changedRequirements = [], request, pending = null, catalog, extraRound, criticalsReviewed, readAsPlanField = false }: Judging): Verdict {
   if (!candidate) return { kind: 'answer' }
   if (!candidate.ok) return { kind: 'retry', reason: 'invalid', errors: candidate.errors }
   const { design: next, analysis } = candidate
-  const unasked = describeChange(design, next, catalog).direct.filter((c) => c.kind === 'removed' && STRUCTURAL.has(design.pieces.find((p) => p.id === c.id)?.role ?? ''))
+  const mentioned = mentionedBy(request, design.pieces.filter((p) => STRUCTURAL.has(p.role)))
+  const heldBefore = new Set(pending?.holds.flatMap(namesHeld))
+  const askedBefore = (piece: Piece) => !!pending && !pending.design.pieces.some((p) => p.id === piece.id) && !heldBefore.has(piece.name)
+  const asked = (piece: Piece) => readAsPlanField || (asksRemoval(request) && (mentioned(piece) || askedBefore(piece)))
+  const unasked = describeChange(design, next, catalog).direct.filter((c) => {
+    const piece = c.kind === 'removed' && design.pieces.find((p) => p.id === c.id)
+    return piece && STRUCTURAL.has(piece.role) && !asked(piece)
+  })
   const holds = [
-    ...(unasked.length && !readAsPlanField && !asksRemoval(request) ? [holdText.removesStructure(unasked.map((c) => c.name))] : []),
+    ...(unasked.length ? [holdText.removesStructure(unasked.map((c) => c.name))] : []),
     ...(response.questions.length ? [holdText.askedQuestions] : []),
     ...(changedRequirements.length ? [holdText.changesRequirements(changedRequirements)] : []),
   ]
