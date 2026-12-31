@@ -267,7 +267,7 @@ export function createAdjust(kit: Kit) {
       onProgress('structure', attempt)
       const extras = current.extras.filter((e) => !rebuilt.dropped.includes(e))
       const candidate: Accepted = { ok: true, design: rebuilt.design, analysis, repairs: rebuilt.repairs, warnings: [] }
-      const verdict = judge({ design, before, candidate, response: { questions: r.questions }, changedRequirements: touched, request, catalog, extraRound: false, criticalsReviewed: false })
+      const verdict = judge({ design, before, candidate, response: { questions: r.questions }, changedRequirements: touched, request, pending: withRequest.proposal, catalog, extraRound: false, criticalsReviewed: false })
       if (verdict.kind === 'pending') return waitFor(round, verdict, { operations: [], response: { ...r, decisions: updateDecisions(from.proposed, r.decisions) }, requirements, origin: response.origin, plan: { plan: next, extras }, suggestions })
       // A valid candidate with no extra round is either pending or applied.
       if (verdict.kind !== 'applied') return null
@@ -324,7 +324,7 @@ export function createAdjust(kit: Kit) {
         onProgress('structure', attempt)
       }
 
-      const verdict = judge({ design, before, candidate, response: r, changedRequirements: change.touched, request, catalog, extraRound: true, criticalsReviewed })
+      const verdict = judge({ design, before, candidate, response: r, changedRequirements: change.touched, request, pending: withRequest.proposal, catalog, extraRound: true, criticalsReviewed })
       if (verdict.kind === 'answer') return reply(answerText(r.explanation, change.touched), { questions: r.questions, suggestions: suggestions }, base)
       if (verdict.kind === 'retry' && verdict.reason === 'invalid') {
         correction = { previousResponse: r, errors: listErrors(verdict.errors) }

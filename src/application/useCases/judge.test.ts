@@ -170,6 +170,19 @@ const REQUESTS: { request: string; asks: boolean }[] = [
   { request: 'Para el niño quita el zoclo', asks: true },
 ]
 
+const BACK_HELD = 'Quiere quitar Trasera, que sostienen el mueble y no pediste quitar.'
+const KICK_HELD = 'Quiere quitar Zoclo, que sostienen el mueble y no pediste quitar.'
+
+/** The bookcase loses its kick and its back: what the request does not mention is held. */
+const NAMED: { request: string; holds: string[] }[] = [
+  { request: 'Quita el zoclo', holds: [BACK_HELD] },
+  { request: 'Quita el respaldo', holds: [KICK_HELD] },
+  { request: 'El zoclo no me gusta, quítalo', holds: [BACK_HELD] },
+  { request: 'Quita una de las repisas', holds: ['Quiere quitar Trasera, Zoclo, que sostienen el mueble y no pediste quitar.'] },
+  { request: 'Quita el zoclo y el respaldo', holds: [] },
+  { request: 'Elimínalo', holds: [] },
+]
+
 describe('judge: what becomes of the expert’s change', () => {
   it.each(CASES)('$name', ({ judging, expected }) => {
     expect(summary(judge({ ...base, ...judging }))).toEqual(expected)
@@ -177,6 +190,37 @@ describe('judge: what becomes of the expert’s change', () => {
 
   it.each(REQUESTS)('«$request» asks for a removal: $asks', ({ request, asks }) => {
     expect(judge({ ...base, candidate: accepted(removeKick), request }).kind).toBe(asks ? 'applied' : 'pending')
+  })
+
+  it('names another piece: «Quita el zoclo» holds a change that removes the back', () => {
+    expect(summary(judge({ ...base, candidate: accepted(removeBack), request: 'Quita el zoclo' }))).toEqual({ kind: 'pending', holds: [BACK_HELD], critical: [] })
+  })
+
+  it.each(NAMED)('names another piece: «$request» holds $holds', ({ request, holds }) => {
+    const candidate = accepted([...removeKick, ...removeBack])
+    const verdict = judge({ ...base, candidate, request, before: candidate.analysis.valid ? candidate.analysis.findings : [] })
+    expect(verdict.kind === 'pending' ? verdict.holds : []).toEqual(holds)
+    expect(verdict.kind).toBe(holds.length ? 'pending' : 'applied')
+  })
+
+  it('a follow-up covers what the waiting proposal takes away, unless it was held for it', () => {
+    const candidate = accepted([...removeKick, ...removeBack])
+    const pending = { design: accepted(removeBack).design, holds: [] }
+    const holdsAfter = (waiting: Judging['pending']) => {
+      const verdict = judge({ ...base, candidate, request: 'Quita también el zoclo', pending: waiting, before: candidate.analysis.valid ? candidate.analysis.findings : [] })
+      return verdict.kind === 'pending' ? verdict.holds : []
+    }
+    expect(holdsAfter(pending)).toEqual([])
+    expect(holdsAfter({ ...pending, holds: [BACK_HELD] })).toEqual([BACK_HELD])
+    expect(holdsAfter({ ...pending, holds: ['Cambia o quita algo que tú dijiste: «Trasera de 6 mm». Aplícalo solo si ya no es cierto.'] })).toEqual([])
+    expect(holdsAfter({ design, holds: [] })).toEqual([BACK_HELD])
+  })
+
+  it('a drawer’s own pieces do not decide what a request mentions', () => {
+    const candidate = accepted(removeBack)
+    const drawer = { ...design.pieces.find((p) => p.id === 'shelf-1')!, id: 'drawer-1-bottom', name: 'Fondo de cajón 1', role: 'drawer-bottom' as const }
+    const judging = { ...base, candidate, request: 'Quita el fondo', before: candidate.analysis.valid ? candidate.analysis.findings : [] }
+    expect(judge({ ...judging, design: { ...design, pieces: [...design.pieces, drawer] } }).kind).toBe('applied')
   })
 
   it('a request that says not to remove the back holds a change that removes it', () => {
